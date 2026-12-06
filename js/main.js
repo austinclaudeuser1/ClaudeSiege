@@ -11,7 +11,7 @@ function update(dt,t){
  if(P.alive){let mx=joy.dx,mz=joy.dy;if(K.KeyW)mz=-1;if(K.KeyS)mz=1;if(K.KeyA)mx=-1;if(K.KeyD)mx=1;
   moveBody(P,mx,mz,(K.ShiftLeft||(touch&&joy.dy<-.95))&&mz<0&&!fire,dt);
   if(fire&&P.cd<=0&&P.reloading<=0&&P.ammo>0){const o=cam.getWorldPosition(new THREE.Vector3()),d=new THREE.Vector3();cam.getWorldDirection(d);
-   shoot(P,o,d,(P.stance=='prone'?.004:P.stance=='crouch'?.008:.014)+(P.moving?.012:0)+P.recoil*.0015);P.pitch+=.012;P.yaw+=(Math.random()-.5)*.006;gun.position.z=GUNPOS.z+.06;flashL.intensity=2.5;setTimeout(()=>flashL.intensity=0,45)}}
+   shoot(P,o,d,(P.stance=='prone'?.004:P.stance=='crouch'?.008:.014)+(P.moving?.012:0)+P.recoil*.00045);P.pitch+=.0036;P.yaw+=(Math.random()-.5)*.0018;gun.position.z=gun.position.z+.018;flashL.intensity=2.5;setTimeout(()=>flashL.intensity=0,45)}}
  // everyone: timers, regen, respawn
  for(const e of ALL){e.cd-=dt;e.recoil=Math.max(0,e.recoil-dt*12);if(e.reloading>0){e.reloading-=dt;if(e.reloading<=0)e.ammo=CFG.mag}
   if(e.alive){e.regen-=dt;if(e.regen<=0&&e.hp<100)e.hp=Math.min(100,e.hp+dt*12)}
