@@ -1,5 +1,6 @@
 // main.js: Per-frame update loop, camera, leaderboard and HUD.
 // ---------- main update ----------
+let zoom=1;
 function update(dt,t){
  sky.material.uniforms.t.value=t;
  for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t-=dt;if(f.v){f.v.y-=9*dt;f.o.position.addScaledVector(f.v,dt);f.o.material.opacity=f.t*2}else f.o.material.opacity=f.t/f.max*.85;if(f.t<=0){S.remove(f.o);f.o.geometry.dispose();fx.splice(i,1)}}
@@ -19,6 +20,9 @@ function update(dt,t){
  // player hitboxes follow stance
  const ph=P.stance=='prone'?.4:P.eye+.12;pBody.scale.set(1,ph-.2,P.stance=='prone'?3.2:1);pBody.position.set(P.pos.x,P.pos.y+(ph-.2)/2,P.pos.z);pBody.rotation.y=P.yaw;
  pHead.position.set(P.pos.x-(P.stance=='prone'?Math.sin(P.yaw)*.75:0),P.pos.y+P.eye-.05,P.pos.z-(P.stance=='prone'?Math.cos(P.yaw)*.75:0));
+ // zoom 1.5x while firing, with reticle
+ zoom+=((fire&&P.alive?1.5:1)-zoom)*Math.min(1,dt*14);cam.fov=2*Math.atan(Math.tan(36*Math.PI/180)/zoom)*180/Math.PI;cam.updateProjectionMatrix();
+ const zt=Math.max(0,Math.min(1,(zoom-1)/.45));$('ret').style.opacity=zt;$('cross').style.opacity=1-zt;
  // camera + weapon
  cam.position.set(P.pos.x,P.pos.y+P.eye+Math.sin(P.bob)*.04,P.pos.z);cam.rotation.set(P.pitch,P.yaw,0,'YXZ');sky.position.copy(cam.position);
  const rl=P.reloading>0?Math.sin((1-P.reloading/CFG.reload)*Math.PI):0;

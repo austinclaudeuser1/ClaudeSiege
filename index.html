@@ -14,7 +14,7 @@ canvas{display:block}
 #tr{top:calc(10px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));text-align:right}
 #ammo{bottom:calc(16px + env(safe-area-inset-bottom,0px));left:max(16px,env(safe-area-inset-left,0px));font-size:30px}
 #ammo small{font-size:14px;color:var(--dim);display:block}
-#hpw{position:fixed;bottom:calc(64px + env(safe-area-inset-bottom,0px));left:max(16px,env(safe-area-inset-left,0px));width:160px;height:6px;background:#0007;border-radius:3px;overflow:hidden}
+#hpw{position:fixed;top:calc(62px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));width:160px;height:6px;background:#0007;border-radius:3px;overflow:hidden}
 #hpb{height:100%;width:100%;background:var(--ok)}
 #cross{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none}
 #cross i{position:absolute;background:var(--fg);box-shadow:0 0 2px #000}
@@ -33,18 +33,20 @@ canvas{display:block}
 #msg button:focus-visible{outline:3px solid var(--fg)}
 .b{position:fixed;border-radius:50%;display:none;align-items:center;justify-content:center;font-size:11px;letter-spacing:.5px;border:2px solid #fff6;color:var(--fg);background:#0005;backdrop-filter:blur(2px)}
 .touch .b{display:flex}.b.on{background:#ffb02e88}
-#bf{right:calc(22px + env(safe-area-inset-right,0px));bottom:calc(60px + env(safe-area-inset-bottom,0px));width:88px;height:88px;background:#ff3b4f66}
-#bf2{left:calc(22px + env(safe-area-inset-left,0px));top:calc(42% + env(safe-area-inset-top,0px));width:62px;height:62px;background:#ff3b4f55}
-#br{right:calc(124px + env(safe-area-inset-right,0px));bottom:calc(34px + env(safe-area-inset-bottom,0px));width:60px;height:60px}
-#bc{right:calc(30px + env(safe-area-inset-right,0px));bottom:calc(166px + env(safe-area-inset-bottom,0px));width:64px;height:64px}
-#bj{right:calc(118px + env(safe-area-inset-right,0px));bottom:calc(118px + env(safe-area-inset-bottom,0px));width:56px;height:56px}
+#bf{right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:68px;height:68px;background:#ff3b4f66}
+#br{right:calc(92px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:44px;height:44px;font-size:8px}
+#bj{right:calc(84px + env(safe-area-inset-right,0px));bottom:calc(66px + env(safe-area-inset-bottom,0px));width:44px;height:44px;font-size:9px}
+#bc{right:calc(26px + env(safe-area-inset-right,0px));bottom:calc(96px + env(safe-area-inset-bottom,0px));width:48px;height:48px;font-size:8px}
+#ret{position:fixed;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border:2px solid var(--bad);border-radius:50%;box-shadow:0 0 3px #000;pointer-events:none;opacity:0}
+#ret::before,#ret::after{content:"";position:absolute;background:var(--bad);left:50%;top:50%}
+#ret::before{width:2px;height:20px;margin:-10px 0 0 -1px}#ret::after{width:20px;height:2px;margin:-1px 0 0 -10px}
 </style>
 </head>
 <body>
 <div class="hud" id="lb"></div><div class="hud" id="tl"></div><div class="hud" id="tr"></div><div class="hud" id="feed"></div>
 <div class="hud" id="ammo"></div><div id="hpw"><div id="hpb"></div></div>
-<div id="cross"><i></i><i></i><i></i><i></i></div><div id="vig"></div>
-<div class="b" id="bf">FIRE</div><div class="b" id="bf2">FIRE</div><div class="b" id="br">RELOAD</div><div class="b" id="bc">STAND</div><div class="b" id="bj">JUMP</div>
+<div id="cross"><i></i><i></i><i></i><i></i></div><div id="ret"></div><div id="vig"></div>
+<div class="b" id="bf">FIRE</div><div class="b" id="br">RELOAD</div><div class="b" id="bc">STAND</div><div class="b" id="bj">JUMP</div>
 <div id="msg"><h1>CG SEIGE</h1>
 <p>Free-for-all on an outdoor field. Eight fighters, everyone against everyone. Use the containers, barriers and sandbags as cover. First to 25 kills wins.</p>
 <p>Desktop: WASD move, Shift sprint, Space jump, mouse aim, click fire, R reload. Hold C to crouch, keep holding to go prone, press again to stand.<br>Phone: left thumb moves, right thumb looks.</p>
