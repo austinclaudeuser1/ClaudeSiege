@@ -1,0 +1,39 @@
+// combat.js: Shared movement physics, shooting, damage, kills, match end, menus.
+// ---------- shared movement ----------
+function onGround(e){return e.vy==0&&e.pos.y<=groundAt(e.pos.x,e.pos.z,e.pos.y)+.01}
+function reload(e){if(e.alive&&e.reloading<=0&&e.ammo<CFG.mag)e.reloading=CFG.reload}
+function jump(e){if(e.alive&&e.stance=='stand'&&onGround(e))e.vy=5.2}
+function moveBody(e,mx,mz,sprint,dt){const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}
+ const sp=(sprint&&e.stance=='stand'?CFG.speed.sprint:CFG.speed[e.stance])*dt,sn=Math.sin(e.yaw),cs=Math.cos(e.yaw);
+ const ox=e.pos.x,oz=e.pos.z;e.pos.x+=(mx*cs+mz*sn)*sp;e.pos.z+=(-mx*sn+mz*cs)*sp;collide(e.pos,.35,e.pos.y,e.pos.y+e.eye);
+ const gy=groundAt(e.pos.x,e.pos.z,e.pos.y);e.vy-=14*dt;e.pos.y+=e.vy*dt;if(e.pos.y<=gy){e.pos.y=gy;e.vy=0}
+ const moved=Math.hypot(e.pos.x-ox,e.pos.z-oz);e.moving=moved>.3*dt;e.bob+=moved*2.2;e.eye+=(CFG.eye[e.stance]-e.eye)*Math.min(1,dt*10);return moved/Math.max(sp,1e-6)}
+// ---------- combat ----------
+const ray=new THREE.Raycaster();let hitList=[];
+const eyeOf=(e,v=new THREE.Vector3())=>v.set(e.pos.x,e.pos.y+e.eye,e.pos.z);
+const chestOf=(e,v=new THREE.Vector3())=>v.set(e.pos.x,e.pos.y+(e.stance=='prone'?.25:e.eye*.72),e.pos.z);
+function clear(a,b){const d=b.clone().sub(a),l=d.length();ray.set(a,d.normalize());ray.far=l-.3;const h=ray.intersectObjects(solids,false);ray.far=Infinity;return !h.length}
+function shoot(e,origin,dir,spread){e.cd=60/CFG.rpm;e.ammo--;e.recoil=Math.min(e.recoil+1,8);
+ dir=dir.clone();dir.x+=(Math.random()-.5)*spread;dir.y+=(Math.random()-.5)*spread;dir.z+=(Math.random()-.5)*spread;dir.normalize();
+ ray.set(origin,dir);const hits=ray.intersectObjects([...solids,...hitList],false);let h=null;for(const x of hits)if(x.object.userData.ent!==e){h=x;break}
+ const end=h?h.point:origin.clone().addScaledVector(dir,200);const g=e.isPlayer?gun:e.gun;
+ tracer(g.userData.muzzle.getWorldPosition(new THREE.Vector3()),end,e.isPlayer?0xffe08a:0xffb36b);g.userData.flash.visible=true;g.userData.flash.rotation.z=Math.random()*6;setTimeout(()=>g.userData.flash.visible=false,45);
+ // gunfire is heard by nearby bots
+ for(const b of BOTS)if(b!==e&&b.alive&&b.pos.distanceTo(e.pos)<55&&!b.target){b.heard=e.pos.clone().add(new THREE.Vector3((Math.random()-.5)*6,0,(Math.random()-.5)*6));b.alert=4}
+ if(h){const v=h.object.userData.ent;
+  if(v){const head=h.object.userData.hit=='h';damage(v,head?CFG.headDmg:CFG.dmg,e,head);puff(h.point,0x9b1c1c,8);if(e.isPlayer){$('cross').classList.add('hit');setTimeout(()=>$('cross').classList.remove('hit'),120)}}
+  else puff(h.point,h.object==ground?0x7a6a4a:0xbbbbbb,5,.05)}
+ if(e.ammo<=0)reload(e)}
+function damage(v,n,from,head){if(!v.alive)return;v.hp-=n;v.regen=5;
+ if(!v.isPlayer){v.det.set(from,Math.max(v.det.get(from)||0,.8));v.heard=from.pos.clone();v.alert=5}
+ else{$('vig').style.opacity=.9;setTimeout(()=>$('vig').style.opacity=Math.max(0,(60-P.hp)/80),160)}
+ if(v.hp<=0){v.alive=false;v.deaths++;from.kills++;v.respawnT=4;feed(`${from.name} ${head?'⌖ ':''}killed ${v.name}`,from.isPlayer||v.isPlayer);
+  if(v.g){v.rig.rotation.x=Math.PI/2;v.rig.position.y=.15}
+  if(v.isPlayer){document.exitPointerLock?.();fire=false;menu('YOU WERE KILLED',`Killed by ${from.name}. You have ${P.kills} kills.`,'Respawn',()=>{spawn(P);go()})}
+  if(from.kills>=CFG.killGoal)endMatch(from)}}
+let over=false;
+function endMatch(w){over=true;P.alive=false;document.exitPointerLock?.();fire=false;const rows=[...ALL].sort((a,b)=>b.kills-a.kills).map((e,i)=>`${i+1}. ${e.name} — ${e.kills} kills, ${e.deaths} deaths`).join('<br>');
+ menu(w.isPlayer?'YOU WIN':`${w.name.toUpperCase()} WINS`,rows,'Play again',()=>{over=false;ALL.forEach(e=>{e.kills=e.deaths=0;e.alive=false});ALL.forEach(spawn);go()})}
+function menu(h,p,b,cb){const m=$('msg');m.hidden=false;m.innerHTML=`<h1>${h}</h1><p>${p}</p><button id="go">${b}</button>`;$('go').onclick=cb}
+function go(){$('msg').hidden=true;$('vig').style.opacity=0;if(!touch)R.domElement.requestPointerLock?.()}
+$('go').onclick=()=>{ALL.forEach(spawn);go()};
