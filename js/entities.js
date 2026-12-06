@@ -4,8 +4,8 @@ const gm=new THREE.MeshLambertMaterial({color:0x2b2e31}),gm2=new THREE.MeshLambe
 const skin=new THREE.MeshLambertMaterial({color:0xc69c7a}),vest=new THREE.MeshLambertMaterial({color:0x2c2f26}),boot=new THREE.MeshLambertMaterial({color:0x222222});
 const CAMO=[0x4b4f3a,0x5c5340,0x3e4a52,0x55503a,0x47533f,0x5a4a44,0x3f4440,0x605a48];
 const BAND=[0xd7262f,0x2f7bd7,0xe0b020,0x9b3fd0,0x20b8a0,0xe06a20,0xe0e0e0,0x60c040];
-function rifle(){const g=new THREE.Group();[[.07,.09,.5,0,0,-.25,gm],[.05,.15,.07,0,-.1,-.12,gm],[.06,.11,.18,0,-.02,.08,gm2],[.03,.03,.28,0,.01,-.62,gm],[.05,.13,.06,0,-.11,-.32,gm],[.04,.04,.14,0,.07,-.2,gm]]
- .forEach(([w,h,d,x,y,z,m])=>{const p=new THREE.Mesh(box(w,h,d),m);p.position.set(x,y,z);p.castShadow=true;g.add(p)});const mz=new THREE.Object3D();mz.position.z=-.78;g.add(mz);g.userData.muzzle=mz;
+function rifle(){const g=new THREE.Group();[[.07,.09,.5,0,0,-.25,gm],[.05,.15,.07,0,-.1,-.12,gm],[.06,.11,.18,0,-.02,.08,gm2],[.03,.03,.28,0,.01,-.62,gm],[.05,.13,.06,0,-.11,-.32,gm],[.05,.012,.1,0,.052,-.06,gm],[.006,.026,.01,-.014,.064,-.06,gm],[.006,.026,.01,.014,.064,-.06,gm],[.01,.036,.012,0,.065,-.7,gm],[.03,.012,.02,0,.045,-.7,gm]]
+ .forEach(([w,h,d,x,y,z,m])=>{const p=new THREE.Mesh(box(w,h,d),m);p.position.set(x,y,z);p.castShadow=true;g.add(p);if(m===gm2)g.userData.stock=p});const mz=new THREE.Object3D();mz.position.z=-.78;g.add(mz);g.userData.muzzle=mz;
  const f=new THREE.Mesh(new THREE.ConeGeometry(.06,.22,6),new THREE.MeshBasicMaterial({color:0xffd36b,fog:false}));f.rotation.x=Math.PI/2;f.position.z=-.88;f.visible=false;g.add(f);g.userData.flash=f;return g}
 function makeSoldier(ent,i){
  const uni=new THREE.MeshLambertMaterial({color:CAMO[i%8]}),band=new THREE.MeshLambertMaterial({color:BAND[i%8]}),helm=new THREE.MeshLambertMaterial({color:CAMO[(i+3)%8]});
@@ -31,7 +31,7 @@ const pBody=new THREE.Mesh(box(.5,1,.5),hb),pHead=new THREE.Mesh(box(.28,.3,.28)
 for(let i=0;i<CFG.bots;i++){const b=newEnt(NAMES[i%8],false);makeSoldier(b,i)}
 const BOTS=ALL.filter(e=>!e.isPlayer);
 // ---------- player weapon ----------
-const gun=rifle();const GUNPOS=new THREE.Vector3(.2,-.19,-.32);gun.position.copy(GUNPOS);cam.add(gun);gun.traverse(o=>o.castShadow=false);
+const gun=rifle();const GUNPOS=new THREE.Vector3(.2,-.19,-.32);const ADSPOS=new THREE.Vector3(0,-.062,-.2);gun.position.copy(GUNPOS);cam.add(gun);gun.traverse(o=>o.castShadow=false);
 const flashL=new THREE.PointLight(0xffb34d,0,6);gun.add(flashL);flashL.position.z=-.85;
 // ---------- effects ----------
 const fx=[];
