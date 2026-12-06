@@ -4,6 +4,7 @@ const K={};let fire=false,locked=false,crouchDown=0,crouchHeld=false;
 function stancePress(){if(!P.alive)return;if(P.stance!='stand'){P.stance='stand';crouchHeld=false;return}P.stance='crouch';crouchHeld=true;crouchDown=0}
 function stanceRelease(){crouchHeld=false}
 addEventListener('keydown',e=>{if(e.repeat)return;K[e.code]=1;if(e.code=='KeyR')reload(P);if(e.code=='KeyC'||e.code=='ControlLeft')stancePress();if(e.code=='Space')jump(P)});
+addEventListener('blur',()=>{for(const k in K)K[k]=0;fire=false;crouchHeld=false});
 addEventListener('keyup',e=>{K[e.code]=0;if(e.code=='KeyC'||e.code=='ControlLeft')stanceRelease()});
 R.domElement.addEventListener('mousedown',e=>{if(touch)return;if(!locked&&P.alive)R.domElement.requestPointerLock?.();else fire=true});addEventListener('mouseup',()=>fire=false);
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement==R.domElement);
