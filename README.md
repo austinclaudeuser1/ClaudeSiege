@@ -14,6 +14,7 @@ Read only the file you need. Every file starts with a one-line comment saying wh
 | `js/nav.js` | bot pathfinding grid, cover spots, line-of-sight test |
 | `js/zone.js` | center zone: marker, scoring, HUD status |
 | `js/entities.js` | soldier/rifle models, entity objects, effects, spawning |
+| `js/minimap.js` | round minimap: cover, center, recent gunfire |
 | `js/input.js` | keyboard/mouse/touch, crouch→prone button |
 | `js/combat.js` | shared movement physics, shooting, damage, match end |
 | `js/bots.js` | bot vision, detection, aim, tactics (cover hops, peeking, holding the center), posing |

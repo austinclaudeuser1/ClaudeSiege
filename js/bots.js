@@ -4,9 +4,12 @@ const tmp=new THREE.Vector3();
 const angWrap=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
 const rand=(a,b)=>a+Math.random()*(b-a);
 const yawTo=(b,p)=>Math.atan2(-(p.x-b.pos.x),-(p.z-b.pos.z));
-function resetBrain(e){Object.assign(e,{dest:null,path:[],wait:0,threat:null,threatT:0,hurtT:0,peeking:false,peekT:0,peekSpot:null,cover:null,watch:0,watchT:0,overwatch:rand(2,9),repath:0,stuck:0})}
+function resetBrain(e){Object.assign(e,{dest:null,path:[],wait:0,threat:null,threatT:0,hurtT:0,peeking:false,peekT:0,lowT:0,prevX:e.pos.x,prevZ:e.pos.z,peekSpot:null,cover:null,watch:0,watchT:0,overwatch:rand(2,9),repath:0,stuck:0})}
 // shot at: remember where it came from and get to cover right away
-function botHurt(b,from){b.threat=from.pos.clone();b.threatT=7;b.hurtT=2.5;b.heard=b.threat.clone();b.alert=3;b.cover=null;b.dest=null;b.peeking=false;b.peekT=rand(.5,1.2);b.wait=0}
+function botHurt(b,from){if(b.moving&&b.stance=='stand'&&onGround(b)&&Math.random()<.5)botSlide(b);b.threat=from.pos.clone();b.threatT=7;b.hurtT=2.5;b.heard=b.threat.clone();b.alert=3;b.cover=null;b.dest=null;b.peeking=false;b.peekT=rand(.5,1.2);b.wait=0}
+// same slide as the player, along the way the bot is running, only if there is room
+function botSlide(b){const dx=b.pos.x-b.prevX,dz=b.pos.z-b.prevZ,l=Math.hypot(dx,dz);if(l<.01)return;
+ if(!walkLine(b.pos.x,b.pos.z,b.pos.x+dx/l*5,b.pos.z+dz/l*5))return;slide(b,dx/l,dz/l);b.lowT=CFG.slideTime+CFG.flipTime+rand(.4,1.2)}
 // hidden = a crouched body at this spot can't be seen from the threat
 const hidden=(s,th)=>!los(th.x,th.y+1.4,th.z,s.x,.95,s.z);
 function taken(b,s){return BOTS.some(o=>o!==b&&o.alive&&o.dest&&Math.hypot(o.dest.x-s.x,o.dest.z-s.z)<2.5)}
@@ -54,7 +57,7 @@ function botThink(b,dt){
   // aim error settles over time, gets bigger when target moves or bot moves
   b.err.multiplyScalar(Math.exp(-dt*2.2*b.skill));if(t.moving)b.err.x+=(Math.random()-.5)*dt*.15;
   let wantYaw=Math.atan2(-dx,-dz)+b.err.x,wantPitch=Math.atan2(dy,hd)+b.err.y;
-  const wa=(b.stance=='prone'?.3:b.stance=='crouch'?.6:1)*(b.moving?2.6:1)*(1+(1-Math.max(0,b.hp)/100)*1.5)*.005/b.skill,pt=performance.now()/1000+b.skill*17;
+  const wa=(b.stance=='prone'?.3:b.stance=='crouch'?.6:1)*(b.moving?2.6:1)*(1+(1-Math.max(0,b.hp)/100)*1.5)*.0045*CFG.wobble/b.skill,pt=performance.now()/1000+b.skill*17;
   wantYaw+=(Math.sin(pt*1.9)+Math.sin(pt*4.1)*.5)*wa;wantPitch+=(Math.sin(pt*1.5+1)+Math.sin(pt*3.7)*.5)*wa*.8;
   turnTo(b,wantYaw,dt,5);b.pitch+=Math.max(-5*dt,Math.min(5*dt,wantPitch-b.pitch));
   // get behind something, then alternate between hiding and peeking
@@ -68,7 +71,7 @@ function botThink(b,dt){
    dir=follow(b,dt);if(!b.peeking&&!dir){stance='crouch';if(b.ammo<CFG.mag*.6)reload(b)}}
   else if(hd<=7)stance='crouch';
   b.react-=dt;
-  if(b.react<=0&&b.reloading<=0&&b.cd<=0&&b.ammo>0&&Math.abs(angWrap(wantYaw-b.yaw))<.12&&b.pause<=0&&clear(eye,c)){
+  if(b.react<=0&&b.flipT<=0&&b.reloading<=0&&b.cd<=0&&b.ammo>0&&Math.abs(angWrap(wantYaw-b.yaw))<.12&&b.pause<=0&&clear(eye,c)){
    const d=new THREE.Vector3(-Math.sin(b.yaw)*Math.cos(b.pitch),Math.sin(b.pitch),-Math.cos(b.yaw)*Math.cos(b.pitch));
    const spread=(b.stance=='prone'?.01:b.stance=='crouch'?.018:.03)+(b.moving?.02:0)+b.recoil*.003+.02/b.skill;shoot(b,eye,d,spread);
    b.burst++;if(b.burst>=2+((Math.random()*4)|0)){b.burst=0;b.pause=.25+Math.random()*.5}}
@@ -94,16 +97,21 @@ function botThink(b,dt){
     const focus=b.heard||b.threat;turnTo(b,focus?yawTo(b,focus)+b.watch*.25:(holding?b.watch*2.2:yawTo(b,{x:0,z:0})+b.watch),dt,4)}}
   if(sprint&&dir&&!b.heard)turnTo(b,Math.atan2(-dir.x,-dir.z),dt,7)}
  b.stance=stance=='stand'||!dir?stance:'crouch';
+ // sliding, rolling over and the moment after: stay down
+ b.lowT-=dt;if(b.slideT>0||b.flipT>0||b.lowT>0){b.stance='prone';dir=null;sprint=false}
+ // sometimes slide into cover at the end of a sprint
+ if(sprint&&dir&&b.dest){const d=Math.hypot(b.dest.x-b.pos.x,b.dest.z-b.pos.z);if(d>4&&d<5.5&&b.path.length<2&&Math.random()<dt*5)botSlide(b)}
+ b.prevX=b.pos.x;b.prevZ=b.pos.z;
  let mx=0,mz=0;if(dir){const sn=Math.sin(b.yaw),cs=Math.cos(b.yaw);mx=dir.x*cs-dir.z*sn;mz=dir.x*sn+dir.z*cs}
  const prog=moveBody(b,mx,mz,sprint&&mz<-.5,dt);
  if(dir&&prog<.25){b.stuck+=dt;if(b.stuck>.4)jump(b);if(b.stuck>1.4){b.stuck=0;b.dest=null;b.cover=null}}else b.stuck=0;
 }
-function posePlayer(dt){const b=P,k=Math.min(1,dt*8);b.crouch+=((b.stance=='crouch')-b.crouch)*k;b.prone+=((b.stance=='prone')-b.prone)*k;b.sup+=((b.supine&&b.stance=='prone'?1:0)-b.sup)*Math.min(1,dt*7);
- b.g.position.copy(b.pos);b.g.rotation.y=b.yaw+angWrap(b.bodyYaw-b.yaw)*b.prone;
- const hip=.85*(1-.42*b.crouch);b.up.position.y=hip;b.legs.forEach((l,i)=>{l.position.y=hip;l.scale.y=1-.42*b.crouch;l.rotation.x=b.moving&&b.prone<.5?Math.sin(b.bob*2+i*Math.PI)*.5:-.35*b.crouch});
- b.rig.rotation.set(-Math.PI/2*b.prone,Math.PI*b.sup,0);b.rig.position.y=.22*b.prone;b.rig.position.z=.9*b.prone;b.up.rotation.x=0}
-function poseBot(b,dt,t){const k=Math.min(1,dt*8);b.crouch+=((b.stance=='crouch')-b.crouch)*k;b.prone+=((b.stance=='prone')-b.prone)*k;
- b.g.position.copy(b.pos);b.g.rotation.y=b.yaw;
- const hip=.85*(1-.42*b.crouch);b.up.position.y=hip;b.legs.forEach((l,i)=>{l.position.y=hip;l.scale.y=1-.42*b.crouch;l.rotation.x=b.moving&&b.prone<.5?Math.sin(b.bob*2+i*Math.PI)*.5:-.35*b.crouch});
- b.rig.rotation.x=-Math.PI/2*b.prone;b.rig.position.y=.22*b.prone;b.rig.position.z=.9*b.prone;
- b.aim.rotation.x=b.pitch+Math.PI/2*b.prone;b.up.rotation.x=0}
+// one pose routine for the player and the bots, so everyone slides and rolls the same way
+function pose(b,dt){const k=Math.min(1,dt*8);b.crouch+=((b.stance=='crouch')-b.crouch)*k;b.prone+=((b.stance=='prone')-b.prone)*k;b.sup+=((b.supine&&b.stance=='prone'?1:0)-b.sup)*Math.min(1,dt*9);
+ if(!b.isPlayer&&b.slideT<=0&&b.flipT<=0)b.bodyYaw+=angWrap(b.yaw-b.bodyYaw)*Math.min(1,dt*(b.stance=='prone'?3:12));
+ const arch=Math.sin(Math.PI*flipAt(b)),turn=b.isPlayer||b.slideT>0||b.flipT>0||b.stance=='prone'?b.prone:0;
+ b.g.position.copy(b.pos);b.g.rotation.y=b.yaw+angWrap(b.bodyYaw-b.yaw)*(b.isPlayer?turn:Math.min(1,turn*1.05));
+ const hip=.85*(1-.42*b.crouch);b.up.position.y=hip;
+ b.legs.forEach((l,i)=>{l.position.y=hip;l.scale.y=1-.42*b.crouch-.45*arch;l.rotation.x=arch>0?arch*1.5*(1-b.sup*2):b.moving&&b.prone<.5?Math.sin(b.bob*2+i*Math.PI)*.5:-.35*b.crouch});
+ b.rig.rotation.set(-Math.PI/2*b.prone,Math.PI*b.sup,0);b.rig.position.y=.22*b.prone+.4*arch;b.rig.position.z=.9*b.prone;
+ b.aim.rotation.x=b.pitch+Math.PI/2*b.prone*(1-2*b.sup);b.aim.position.z=-.3*b.sup;b.up.rotation.x=0}

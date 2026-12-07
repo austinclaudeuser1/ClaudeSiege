@@ -2,13 +2,13 @@
 // ---------- input ----------
 const K={};let fire=false,locked=false,crouchDown=0,crouchHeld=false;
 function startSlide(){const sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);let mx=joy.dx,mz=joy.dy;if(K.KeyW)mz=-1;if(K.KeyS)mz=1;if(K.KeyA)mx=-1;if(K.KeyD)mx=1;
- let wx=mx*cs+mz*sn,wz=-mx*sn+mz*cs;const l=Math.hypot(wx,wz)||1;wx/=l;wz/=l;P.slideDir.set(wx,wz);P.slideT=CFG.slideTime;P.stance='prone';P.supine=true;P.bodyYaw=Math.atan2(wx,wz)}
+ let wx=mx*cs+mz*sn,wz=-mx*sn+mz*cs;const l=Math.hypot(wx,wz)||1;slide(P,wx/l,wz/l)}
 function stancePress(){if(!P.alive)return;
  if(P.stance=='prone'){standUp();return}
  if(P.stance=='stand'){if(P.moving&&onGround(P))startSlide();else P.stance='crouch'}
  else{P.stance='prone';P.supine=false;P.bodyYaw=P.yaw}}
 function stanceRelease(){}
-function standUp(){if(P.alive){P.stance='stand';P.supine=false;P.slideT=0}}
+function standUp(){if(P.alive){P.stance='stand';P.supine=false;P.slideT=0;P.flipT=0}}
 function jumpOrStand(){P.stance=='stand'?jump(P):standUp()}
 addEventListener('keydown',e=>{if(e.repeat)return;K[e.code]=1;if(e.code=='KeyR')reload(P);if(e.code=='KeyC'||e.code=='ControlLeft')stancePress();if(e.code=='Space')jumpOrStand()});
 addEventListener('blur',()=>{for(const k in K)K[k]=0;fire=false;crouchHeld=false});

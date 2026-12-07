@@ -3,10 +3,17 @@
 function onGround(e){return e.vy==0&&e.pos.y<=groundAt(e.pos.x,e.pos.z,e.pos.y)+.01}
 function reload(e){if(e.alive&&e.reloading<=0&&e.ammo<CFG.mag)e.reloading=CFG.reload}
 function jump(e){if(e.alive&&e.stance=='stand'&&onGround(e))e.vy=5.2}
-function moveBody(e,mx,mz,sprint,dt){const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}
- let sp=(sprint&&e.stance=='stand'?CFG.speed.sprint:CFG.speed[e.stance])*dt;const sn=Math.sin(e.yaw),cs=Math.cos(e.yaw);
+// slide feet-first on your back; when it ends you hip-heist round onto your stomach, head where your feet were
+function slide(e,wx,wz){e.slideDir.set(wx,wz);e.slideT=CFG.slideTime;e.flipT=0;e.stance='prone';e.supine=true;e.bodyYaw=Math.atan2(wx,wz)}
+const flipAt=e=>e.flipT>0?1-e.flipT/CFG.flipTime:0;
+function flipStep(e,dt){e.flipT=Math.max(0,e.flipT-dt);const k=e.flipT>0?flipAt(e):1;e.bodyYaw=e.flipFrom+Math.PI*k*k*(3-2*k);e.supine=k<.3}
+// wounds slow you down until you die (there is no healing)
+const woundSlow=e=>e.hp>=100?1:.5+.35*Math.max(0,e.hp)/100;
+function moveBody(e,mx,mz,sprint,dt){if(e.flipT>0){mx=mz=0;flipStep(e,dt)}const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}
+ let sp=(sprint&&e.stance=='stand'?CFG.speed.sprint:CFG.speed[e.stance])*woundSlow(e)*dt;const sn=Math.sin(e.yaw),cs=Math.cos(e.yaw);
  const ox=e.pos.x,oz=e.pos.z;
- if(e.slideT>0){sp=CFG.slideSpeed*(e.slideT/CFG.slideTime)*dt;e.slideT-=dt;e.pos.x+=e.slideDir.x*sp;e.pos.z+=e.slideDir.y*sp}
+ if(e.slideT>0){sp=CFG.slideSpeed*(e.slideT/CFG.slideTime)*woundSlow(e)*dt;e.slideT-=dt;e.pos.x+=e.slideDir.x*sp;e.pos.z+=e.slideDir.y*sp;
+  if(e.slideT<=0){e.flipT=CFG.flipTime;e.flipFrom=e.bodyYaw}}
  else{e.pos.x+=(mx*cs+mz*sn)*sp;e.pos.z+=(-mx*sn+mz*cs)*sp}
  collide(e.pos,.35,e.pos.y,e.pos.y+e.eye);
  const gy=groundAt(e.pos.x,e.pos.z,e.pos.y);e.vy-=14*dt;e.pos.y+=e.vy*dt;if(e.pos.y<=gy){e.pos.y=gy;e.vy=0}
@@ -21,6 +28,7 @@ function shoot(e,origin,dir,spread){e.cd=60/CFG.rpm;e.ammo--;e.recoil=Math.min(e
  ray.set(origin,dir);const hits=ray.intersectObjects([...solids,...hitList],false);let h=null;for(const x of hits)if(x.object.userData.ent!==e){h=x;break}
  const end=h?h.point:origin.clone().addScaledVector(dir,200);const g=e.isPlayer?gun:e.gun;
  tracer(g.userData.muzzle.getWorldPosition(new THREE.Vector3()),end,e.isPlayer?0xffe08a:0xffb36b);g.userData.flash.visible=true;g.userData.flash.rotation.z=Math.random()*6;setTimeout(()=>g.userData.flash.visible=false,45);
+ if(!e.isPlayer)mapPing(e);
  // gunfire is heard by nearby bots
  for(const b of BOTS)if(b!==e&&b.alive&&b.pos.distanceTo(e.pos)<55&&!b.target){b.heard=e.pos.clone().add(new THREE.Vector3((Math.random()-.5)*6,0,(Math.random()-.5)*6));b.alert=3}
  if(h){const v=h.object.userData.ent;
@@ -31,7 +39,7 @@ function damage(v,n,from,head){if(!v.alive)return;v.hp-=n;v.regen=5;
  if(!v.isPlayer){v.det.set(from,Math.max(v.det.get(from)||0,.8));botHurt(v,from)}
  else{$('vig').style.opacity=.9;setTimeout(()=>$('vig').style.opacity=Math.max(0,(60-P.hp)/80),160)}
  if(v.hp<=0){v.alive=false;v.deaths++;from.kills++;v.respawnT=8;feed(`${from.name} ${head?'⌖ ':''}killed ${v.name}`,from.isPlayer||v.isPlayer);
-  if(v.g){v.rig.rotation.x=Math.PI/2;v.rig.position.y=.15}
+  if(v.g){v.rig.rotation.set(Math.PI/2,0,0);v.rig.position.y=.15}
   if(v.isPlayer){document.exitPointerLock?.();fire=false;menu('YOU WERE KILLED',`Killed by ${from.name}. You have held the center for ${Math.floor(P.holdT)}s.`,'Respawn',()=>{spawn(P);go()})}}}
 let over=false;
 const byHold=(a,b)=>b.holdT-a.holdT||b.kills-a.kills||a.deaths-b.deaths;
