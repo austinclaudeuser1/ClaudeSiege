@@ -1,9 +1,16 @@
 // input.js: Keyboard, mouse and touch controls, including crouch/prone button.
 // ---------- input ----------
 const K={};let fire=false,locked=false,crouchDown=0,crouchHeld=false;
-function stancePress(){if(!P.alive)return;if(P.stance!='stand'){P.stance='stand';crouchHeld=false;return}P.stance='crouch';crouchHeld=true;crouchDown=0}
-function stanceRelease(){crouchHeld=false}
-addEventListener('keydown',e=>{if(e.repeat)return;K[e.code]=1;if(e.code=='KeyR')reload(P);if(e.code=='KeyC'||e.code=='ControlLeft')stancePress();if(e.code=='Space')jump(P)});
+function startSlide(){const sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);let mx=joy.dx,mz=joy.dy;if(K.KeyW)mz=-1;if(K.KeyS)mz=1;if(K.KeyA)mx=-1;if(K.KeyD)mx=1;
+ let wx=mx*cs+mz*sn,wz=-mx*sn+mz*cs;const l=Math.hypot(wx,wz)||1;wx/=l;wz/=l;P.slideDir.set(wx,wz);P.slideT=CFG.slideTime;P.stance='prone';P.supine=true;P.bodyYaw=Math.atan2(wx,wz)}
+function stancePress(){if(!P.alive||P.slideT>0)return;
+ if(P.stance=='stand'){if(P.moving&&onGround(P))startSlide();else P.stance='crouch'}
+ else if(P.stance=='crouch'){P.stance='prone';P.supine=false;P.bodyYaw=P.yaw}
+ else{P.stance='crouch';P.supine=false}}
+function stanceRelease(){}
+function standUp(){if(P.alive){P.stance='stand';P.supine=false;P.slideT=0}}
+function jumpOrStand(){P.stance=='stand'?jump(P):standUp()}
+addEventListener('keydown',e=>{if(e.repeat)return;K[e.code]=1;if(e.code=='KeyR')reload(P);if(e.code=='KeyC'||e.code=='ControlLeft')stancePress();if(e.code=='Space')jumpOrStand()});
 addEventListener('blur',()=>{for(const k in K)K[k]=0;fire=false;crouchHeld=false});
 addEventListener('keyup',e=>{K[e.code]=0;if(e.code=='KeyC'||e.code=='ControlLeft')stanceRelease()});
 R.domElement.addEventListener('mousedown',e=>{if(touch)return;if(!locked&&P.alive)R.domElement.requestPointerLock?.();else fire=true});addEventListener('mouseup',()=>fire=false);
@@ -21,4 +28,4 @@ function tbtn(id,down,up,aim){const el=$(id);let tid=null,lx=0,ly=0;
  el.addEventListener('touchstart',e=>{const t=e.changedTouches[0];tid=t.identifier;lx=t.clientX;ly=t.clientY;down();el.classList.add('on');e.preventDefault();e.stopPropagation()},{passive:false});
  el.addEventListener('touchmove',e=>{if(!aim)return;for(const t of e.changedTouches)if(t.identifier==tid){lookBy(t.clientX-lx,t.clientY-ly,.0055);lx=t.clientX;ly=t.clientY}e.preventDefault()},{passive:false});
  const u=()=>{el.classList.remove('on');up&&up()};el.addEventListener('touchend',u);el.addEventListener('touchcancel',u)}
-tbtn('bf',()=>fire=true,()=>fire=false,true);tbtn('br',()=>reload(P));tbtn('bc',stancePress,stanceRelease);tbtn('bj',()=>jump(P));
+tbtn('bf',()=>fire=true,()=>fire=false,true);tbtn('br',()=>reload(P));tbtn('bc',stancePress,stanceRelease);tbtn('bj',jumpOrStand);

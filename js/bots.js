@@ -48,6 +48,10 @@ function botThink(b,dt){
  const prog=moveBody(b,mx,mz,sprint,dt);
  if((mx||mz)&&prog<.25){b.stuck+=dt;if(b.stuck>.4)jump(b);if(b.stuck>1.4){b.stuck=0;b.strafe*=-1;if(!b.target)b.goal.copy(spawnPoint())}}else b.stuck=0;
 }
+function posePlayer(dt){const b=P,k=Math.min(1,dt*8);b.crouch+=((b.stance=='crouch')-b.crouch)*k;b.prone+=((b.stance=='prone')-b.prone)*k;b.sup+=((b.supine&&b.stance=='prone'?1:0)-b.sup)*Math.min(1,dt*7);
+ b.g.position.copy(b.pos);b.g.rotation.y=b.yaw+angWrap(b.bodyYaw-b.yaw)*b.prone;
+ const hip=.85*(1-.42*b.crouch);b.up.position.y=hip;b.legs.forEach((l,i)=>{l.position.y=hip;l.scale.y=1-.42*b.crouch;l.rotation.x=b.moving&&b.prone<.5?Math.sin(b.bob*2+i*Math.PI)*.5:-.35*b.crouch});
+ b.rig.rotation.set(-Math.PI/2*b.prone,Math.PI*b.sup,0);b.rig.position.y=.22*b.prone;b.rig.position.z=.9*b.prone;b.up.rotation.x=0}
 function poseBot(b,dt,t){const k=Math.min(1,dt*8);b.crouch+=((b.stance=='crouch')-b.crouch)*k;b.prone+=((b.stance=='prone')-b.prone)*k;
  b.g.position.copy(b.pos);b.g.rotation.y=b.yaw;
  const hip=.85*(1-.42*b.crouch);b.up.position.y=hip;b.legs.forEach((l,i)=>{l.position.y=hip;l.scale.y=1-.42*b.crouch;l.rotation.x=b.moving&&b.prone<.5?Math.sin(b.bob*2+i*Math.PI)*.5:-.35*b.crouch});

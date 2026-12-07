@@ -23,12 +23,10 @@ function makeSoldier(ent,i){
 const ALL=[];const NAMES=['Kestrel','Nomad','Dune','Hollis','Mako','Rourke','Vance','Sable'];
 function newEnt(name,isPlayer){const e={name,isPlayer,pos:new THREE.Vector3(),vy:0,yaw:0,pitch:0,hp:100,ammo:CFG.mag,reloading:0,cd:0,stance:'stand',eye:CFG.eye.stand,crouch:0,prone:0,
  kills:0,deaths:0,alive:false,respawnT:0,regen:0,parts:[],moving:false,bob:0,recoil:0,det:new Map(),target:null,react:0,err:new THREE.Vector2(),burst:0,pause:0,push:0,goal:new THREE.Vector3(),
- stanceT:0,strafe:1,stuck:0,alert:0,heard:null,lastSeen:null,skill:.75+Math.random()*.45,scan:0};ALL.push(e);return e}
+ stanceT:0,slideT:0,slideDir:new THREE.Vector2(),supine:false,sup:0,bodyYaw:0,strafe:1,stuck:0,alert:0,heard:null,lastSeen:null,skill:.75+Math.random()*.45,scan:0};ALL.push(e);return e}
 const P=newEnt('You',true);
-// player hitboxes (invisible, used by bot bullets)
-const hb=new THREE.MeshBasicMaterial({visible:false});
-const pBody=new THREE.Mesh(box(.5,1,.5),hb),pHead=new THREE.Mesh(box(.28,.3,.28),hb);pBody.userData={hit:'b',ent:P};pHead.userData={hit:'h',ent:P};const pLegs=new THREE.Mesh(box(.5,1,.5),hb),pArmL=new THREE.Mesh(box(1,1,1),hb),pArmR=new THREE.Mesh(box(1,1,1),hb);pLegs.userData={hit:'l',ent:P};pArmL.userData=pArmR.userData={hit:'a',ent:P};
-S.add(pBody,pHead,pLegs,pArmL,pArmR);P.parts.push(pBody,pHead,pLegs,pArmL,pArmR);
+// player uses the same soldier model as the bots (head, arms and rifle hidden in first person)
+makeSoldier(P,7);P.aim.visible=false;
 for(let i=0;i<CFG.bots;i++){const b=newEnt(NAMES[i%8],false);makeSoldier(b,i)}
 const BOTS=ALL.filter(e=>!e.isPlayer);
 // ---------- player weapon ----------
@@ -44,4 +42,4 @@ function spawnPoint(){let best=null,bs=-1;for(let k=0;k<25;k++){const p=new THRE
  for(const b of boxes)if(p.x>b.min.x-1.2&&p.x<b.max.x+1.2&&p.z>b.min.z-1.2&&p.z<b.max.z+1.2&&b.max.y>.2&&b.max.y<20){ok=false;break}if(!ok)continue;
  let m=1e9;for(const e of ALL)if(e.alive)m=Math.min(m,e.pos.distanceTo(p));if(m>bs){bs=m;best=p}}return best||new THREE.Vector3(0,0,-H+5)}
 function spawn(e){e.pos.copy(spawnPoint());e.vy=0;e.hp=100;e.ammo=CFG.mag;e.reloading=0;e.stance='stand';e.alive=true;e.det.clear();e.target=null;e.alert=0;e.heard=null;e.lastSeen=null;e.recoil=0;e.cd=0;e.burst=0;e.pause=0;e.push=0;e.stanceT=0;e.regen=0;
- e.yaw=Math.atan2(e.pos.x,e.pos.z);e.pitch=0;e.goal.copy(spawnPoint());if(e.g){e.g.visible=true;e.rig.rotation.set(0,0,0)}}
+ e.yaw=Math.atan2(e.pos.x,e.pos.z);e.pitch=0;e.bodyYaw=e.yaw;e.slideT=0;e.supine=false;e.sup=0;e.crouch=e.prone=0;e.goal.copy(spawnPoint());if(e.g){e.g.visible=true;e.rig.rotation.set(0,0,0)}}

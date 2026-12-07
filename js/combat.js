@@ -4,8 +4,11 @@ function onGround(e){return e.vy==0&&e.pos.y<=groundAt(e.pos.x,e.pos.z,e.pos.y)+
 function reload(e){if(e.alive&&e.reloading<=0&&e.ammo<CFG.mag)e.reloading=CFG.reload}
 function jump(e){if(e.alive&&e.stance=='stand'&&onGround(e))e.vy=5.2}
 function moveBody(e,mx,mz,sprint,dt){const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}
- const sp=(sprint&&e.stance=='stand'?CFG.speed.sprint:CFG.speed[e.stance])*dt,sn=Math.sin(e.yaw),cs=Math.cos(e.yaw);
- const ox=e.pos.x,oz=e.pos.z;e.pos.x+=(mx*cs+mz*sn)*sp;e.pos.z+=(-mx*sn+mz*cs)*sp;collide(e.pos,.35,e.pos.y,e.pos.y+e.eye);
+ let sp=(sprint&&e.stance=='stand'?CFG.speed.sprint:CFG.speed[e.stance])*dt;const sn=Math.sin(e.yaw),cs=Math.cos(e.yaw);
+ const ox=e.pos.x,oz=e.pos.z;
+ if(e.slideT>0){sp=CFG.slideSpeed*(e.slideT/CFG.slideTime)*dt;e.slideT-=dt;e.pos.x+=e.slideDir.x*sp;e.pos.z+=e.slideDir.y*sp}
+ else{e.pos.x+=(mx*cs+mz*sn)*sp;e.pos.z+=(-mx*sn+mz*cs)*sp}
+ collide(e.pos,.35,e.pos.y,e.pos.y+e.eye);
  const gy=groundAt(e.pos.x,e.pos.z,e.pos.y);e.vy-=14*dt;e.pos.y+=e.vy*dt;if(e.pos.y<=gy){e.pos.y=gy;e.vy=0}
  const moved=Math.hypot(e.pos.x-ox,e.pos.z-oz);e.moving=moved>.3*dt;e.bob+=moved*2.2;e.eye+=(CFG.eye[e.stance]-e.eye)*Math.min(1,dt*10);return moved/Math.max(sp,1e-6)}
 // ---------- combat ----------
