@@ -13,7 +13,7 @@ function moveBody(e,mx,mz,sprint,dt){if(e.flipT>0){mx=mz=0;flipStep(e,dt)}const 
  let sp=(sprint&&e.stance=='stand'?CFG.speed.sprint:CFG.speed[e.stance])*woundSlow(e)*dt;const sn=Math.sin(e.yaw),cs=Math.cos(e.yaw);
  const ox=e.pos.x,oz=e.pos.z;
  if(e.slideT>0){sp=CFG.slideSpeed*(e.slideT/CFG.slideTime)*woundSlow(e)*dt;e.slideT-=dt;e.pos.x+=e.slideDir.x*sp;e.pos.z+=e.slideDir.y*sp;
-  if(e.slideT<=0){e.flipT=CFG.flipTime;e.flipFrom=e.bodyYaw}}
+  if(e.slideT<=CFG.rollEarly&&e.slideT+dt>CFG.rollEarly){e.flipT=CFG.flipTime;e.flipFrom=e.bodyYaw}}
  else{e.pos.x+=(mx*cs+mz*sn)*sp;e.pos.z+=(-mx*sn+mz*cs)*sp}
  collide(e.pos,.35,e.pos.y,e.pos.y+e.eye);
  const gy=groundAt(e.pos.x,e.pos.z,e.pos.y);e.vy-=14*dt;e.pos.y+=e.vy*dt;if(e.pos.y<=gy){e.pos.y=gy;e.vy=0}

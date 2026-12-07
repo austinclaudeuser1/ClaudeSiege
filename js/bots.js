@@ -57,7 +57,7 @@ function botThink(b,dt){
   // aim error settles over time, gets bigger when target moves or bot moves
   b.err.multiplyScalar(Math.exp(-dt*2.2*b.skill));if(t.moving)b.err.x+=(Math.random()-.5)*dt*.15;
   let wantYaw=Math.atan2(-dx,-dz)+b.err.x,wantPitch=Math.atan2(dy,hd)+b.err.y;
-  const wa=(b.stance=='prone'?.3:b.stance=='crouch'?.6:1)*(b.moving?2.6:1)*(1+(1-Math.max(0,b.hp)/100)*1.5)*.0045*CFG.wobble/b.skill,pt=performance.now()/1000+b.skill*17;
+  const wa=(b.stance=='prone'?.3:b.stance=='crouch'?.6:1)*(b.moving?2.6:1)*(1+(1-Math.max(0,b.hp)/100)*1.5)*.0045*CFG.wobble*CFG.adsWobble/b.skill,pt=performance.now()/1000+b.skill*17;
   wantYaw+=(Math.sin(pt*1.9)+Math.sin(pt*4.1)*.5)*wa;wantPitch+=(Math.sin(pt*1.5+1)+Math.sin(pt*3.7)*.5)*wa*.8;
   turnTo(b,wantYaw,dt,5);b.pitch+=Math.max(-5*dt,Math.min(5*dt,wantPitch-b.pitch));
   // get behind something, then alternate between hiding and peeking

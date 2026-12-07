@@ -40,6 +40,8 @@ canvas{display:block}
 #bf{right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:68px;height:68px;background:#ff3b4f66}
 #br{right:calc(92px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:44px;height:44px;font-size:8px}
 #bj{right:calc(84px + env(safe-area-inset-right,0px));bottom:calc(66px + env(safe-area-inset-bottom,0px));width:44px;height:44px;font-size:9px}
+#ba{right:calc(140px + env(safe-area-inset-right,0px));bottom:calc(46px + env(safe-area-inset-bottom,0px));width:52px;height:52px;font-size:10px}
+#bs{right:calc(84px + env(safe-area-inset-right,0px));bottom:calc(118px + env(safe-area-inset-bottom,0px));width:46px;height:46px;font-size:8px;visibility:hidden}
 #bc{right:calc(26px + env(safe-area-inset-right,0px));bottom:calc(96px + env(safe-area-inset-bottom,0px));width:48px;height:48px;font-size:8px}
 </style>
 </head>
@@ -48,10 +50,10 @@ canvas{display:block}
 <canvas id="map" width="224" height="224"></canvas>
 <div class="hud" id="ammo"></div><div id="hpw"><div id="hpb"></div></div>
 <div id="cross"><i></i><i></i><i></i><i></i></div><div id="jb"></div><div id="jk"></div><div id="vig"></div>
-<div class="b" id="bf">FIRE</div><div class="b" id="br">RELOAD</div><div class="b" id="bc">STAND</div><div class="b" id="bj">JUMP</div>
+<div class="b" id="bf">FIRE</div><div class="b" id="br">RELOAD</div><div class="b" id="bc">STAND</div><div class="b" id="bj">JUMP</div><div class="b" id="ba">AIM</div><div class="b" id="bs">STEADY</div>
 <div id="msg"><h1>CG SEIGE</h1>
 <p>Free-for-all on an outdoor field. Eight fighters, everyone against everyone. Hold the walled center alone to bank time. First to 100 seconds wins. If two or more are inside, nobody scores. Move cover to cover.</p>
-<p>Desktop: WASD move, Shift sprint, Space jump, mouse aim, click fire, R reload. Press C to crouch, again to go prone, again to stand.<br>Phone: left thumb moves, right thumb looks.</p>
+<p>Desktop: WASD move, Shift sprint, Space jump, mouse aim, click fire, hold right-click to aim, Shift while aiming to hold your breath, R reload. Press C to crouch, again to go prone, again to stand.<br>Phone: left thumb moves, right thumb looks.</p>
 <button id="go">Deploy</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="js/config.js"></script>
