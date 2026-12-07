@@ -10,7 +10,7 @@ function stancePress(){if(!P.alive)return;
 function stanceRelease(){}
 function standUp(){if(P.alive){P.stance='stand';P.supine=false;P.slideT=0;P.flipT=0}}
 function jumpOrStand(){P.stance=='stand'?jump(P):standUp()}
-addEventListener('keydown',e=>{if(e.repeat)return;K[e.code]=1;if(e.code=='KeyR')reload(P);if(e.code=='KeyC'||e.code=='ControlLeft')stancePress();if(e.code=='Space')jumpOrStand()});
+addEventListener('keydown',e=>{if(e.repeat)return;K[e.code]=1;if(e.code=='KeyR')reload(P);if(e.code=='KeyQ')swapWeapon(P);if(e.code=='KeyC'||e.code=='ControlLeft')stancePress();if(e.code=='Space')jumpOrStand()});
 addEventListener('blur',()=>{for(const k in K)K[k]=0;fire=false;aiming=false;crouchHeld=false});
 addEventListener('keyup',e=>{K[e.code]=0;if(e.code=='KeyC'||e.code=='ControlLeft')stanceRelease()});
 R.domElement.addEventListener('mousedown',e=>{if(touch)return;if(!locked&&P.alive)R.domElement.requestPointerLock?.();else if(e.button==2)aiming=true;else if(e.button==0)fire=true});
@@ -21,7 +21,7 @@ addEventListener('mousemove',e=>{if(locked)lookBy(e.movementX,e.movementY,.0021)
 const joy={id:null,x:0,y:0,dx:0,dy:0};
 function jShow(on){const b=$('jb'),k=$('jk');b.style.display=k.style.display=on?'block':'none';if(on){b.style.left=joy.x+'px';b.style.top=joy.y+'px';const l=Math.hypot(joy.dx,joy.dy)||1,c=Math.min(1,l);k.style.left=joy.x+joy.dx/l*c*55+'px';k.style.top=joy.y+joy.dy/l*c*55+'px'}}
 const look={id:null,x:0,y:0};
-R.domElement.addEventListener('touchstart',e=>{for(const t of e.changedTouches){if(t.clientX<innerWidth*.33&&joy.id==null){Object.assign(joy,{id:t.identifier,x:t.clientX,y:t.clientY,dx:0,dy:0});jShow(1)}else if(look.id==null)Object.assign(look,{id:t.identifier,x:t.clientX,y:t.clientY})}e.preventDefault()},{passive:false});
+R.domElement.addEventListener('touchstart',e=>{for(const t of e.changedTouches){if(t.clientX<innerWidth*.39&&joy.id==null){Object.assign(joy,{id:t.identifier,x:t.clientX,y:t.clientY,dx:0,dy:0});jShow(1)}else if(look.id==null)Object.assign(look,{id:t.identifier,x:t.clientX,y:t.clientY})}e.preventDefault()},{passive:false});
 R.domElement.addEventListener('touchmove',e=>{for(const t of e.changedTouches){if(t.identifier==joy.id){joy.dx=Math.max(-1,Math.min(1,(t.clientX-joy.x)/55));joy.dy=Math.max(-1,Math.min(1,(t.clientY-joy.y)/55));jShow(1)}
  if(t.identifier==look.id){lookBy(t.clientX-look.x,t.clientY-look.y,.0055);look.x=t.clientX;look.y=t.clientY}}e.preventDefault()},{passive:false});
 const endT=e=>{for(const t of e.changedTouches){if(t.identifier==joy.id){joy.id=null;joy.dx=joy.dy=0;jShow(0)}if(t.identifier==look.id)look.id=null}};R.domElement.addEventListener('touchend',endT);R.domElement.addEventListener('touchcancel',endT);
@@ -29,6 +29,6 @@ function tbtn(id,down,up,aim){const el=$(id);let tid=null,lx=0,ly=0;
  el.addEventListener('touchstart',e=>{const t=e.changedTouches[0];tid=t.identifier;lx=t.clientX;ly=t.clientY;down();el.classList.add('on');e.preventDefault();e.stopPropagation()},{passive:false});
  el.addEventListener('touchmove',e=>{if(!aim)return;for(const t of e.changedTouches)if(t.identifier==tid){lookBy(t.clientX-lx,t.clientY-ly,.0055);lx=t.clientX;ly=t.clientY}e.preventDefault()},{passive:false});
  const u=()=>{el.classList.remove('on');up&&up()};el.addEventListener('touchend',u);el.addEventListener('touchcancel',u)}
-tbtn('bf',()=>fire=true,()=>fire=false,true);tbtn('br',()=>reload(P));tbtn('bc',stancePress,stanceRelease);tbtn('bj',jumpOrStand);
-// phone: AIM is tap on / tap off and you can drag from it to look; second FIRE button for the left thumb
-tbtn('ba',()=>aiming=!aiming,null,true);tbtn('bf2',()=>fire=true,()=>fire=false,true);
+tbtn('bf',()=>fire=true,()=>fire=false,true);tbtn('br',()=>reload(P),null,true);tbtn('bc',stancePress,stanceRelease);tbtn('bj',jumpOrStand);
+// AIM is tap on / tap off; you can drag from FIRE, AIM or RELOAD to keep looking around
+tbtn('ba',()=>aiming=!aiming,null,true);tbtn('bsw',()=>swapWeapon(P));tbtn('w2',()=>swapWeapon(P));

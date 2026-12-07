@@ -60,6 +60,7 @@ function botThink(b,dt){
   const wa=(b.stance=='prone'?.3:b.stance=='crouch'?.6:1)*(b.moving?2.6:1)*(1+(1-Math.max(0,b.hp)/100)*1.5)*.0045*CFG.wobble*CFG.adsWobble/b.skill,pt=performance.now()/1000+b.skill*17;
   wantYaw+=(Math.sin(pt*1.9)+Math.sin(pt*4.1)*.5)*wa;wantPitch+=(Math.sin(pt*1.5+1)+Math.sin(pt*3.7)*.5)*wa*.8;
   turnTo(b,wantYaw,dt,5);b.pitch+=Math.max(-5*dt,Math.min(5*dt,wantPitch-b.pitch));
+  dryCheck(b);
   // get behind something, then alternate between hiding and peeking
   b.fightT-=dt;
   if(!b.cover&&hd>7&&(b.hurtT>0||b.fightT<=0)){const s=findCover(b,t.pos,12,holding);if(s){b.cover=s;setDest(b,s);b.peekT=rand(.4,1);b.peeking=false}else stance=hd>30?'prone':'crouch'}
@@ -69,7 +70,7 @@ function botThink(b,dt){
    if(b.peekT<=0){b.peeking=!b.peeking;
     if(b.peeking){b.peekT=rand(1,2.2);b.peekSpot=los(b.pos.x,b.pos.y+CFG.eye.stand,b.pos.z,c.x,c.y,c.z)?null:findPeek(b,t);if(b.peekSpot)setDest(b,b.peekSpot)}
     else{b.peekT=b.hp<50?rand(1.8,3.5):rand(.7,1.8);setDest(b,b.cover);if(Math.random()<.2)b.cover=null}}
-   dir=follow(b,dt);if(!b.peeking&&!dir){stance='crouch';if(b.ammo<CFG.mag*.6)reload(b)}}
+   dir=follow(b,dt);if(!b.peeking&&!dir){stance='crouch';if(b.ammo<gunOf(b).mag*.6)reload(b)}}
   else if(hd>7&&b.fightT>0)stance='crouch'; // first contact: shoot before moving
   else if(hd<=7){ // close range: strafe while spraying
    b.strafeT-=dt;if(b.strafeT<=0){b.strafeT=rand(.3,.9);b.strafe*=-1}
@@ -77,12 +78,14 @@ function botThink(b,dt){
   b.react-=dt;
   // full auto at the player's fire rate; like you, no shooting while sprinting
   if(sprint&&hd>12)turnTo(b,Math.atan2(-dir.x,-dir.z),dt,14);else sprint=false;
-  if(!sprint&&b.react<=0&&b.flipT<=0&&b.reloading<=0&&b.cd<=0&&b.ammo>0&&Math.abs(angWrap(wantYaw-b.yaw))<.12&&clear(eye,c)){
+  if(!sprint&&b.react<=0&&b.flipT<=0&&b.reloading<=0&&b.swapT<=0&&b.cd<=0&&b.ammo>0&&Math.abs(angWrap(wantYaw-b.yaw))<.12&&clear(eye,c)){
    const d=new THREE.Vector3(-Math.sin(b.yaw)*Math.cos(b.pitch),Math.sin(b.pitch),-Math.cos(b.yaw)*Math.cos(b.pitch));
    const spread=(b.stance=='prone'?.004:b.stance=='crouch'?.008:.014)+(b.moving?.012:0)+b.recoil*.00045+.015/b.skill;shoot(b,eye,d,spread);
    b.pitch+=.0036;b.yaw+=(Math.random()-.5)*.0018}
  }else{
-  b.pitch*=.9;b.peeking=false;if(b.ammo<18&&b.reloading<=0)reload(b);
+  b.pitch*=.9;b.peeking=false;if(b.ammo<gunOf(b).mag*.6)reload(b);
+  // back to the rifle once the shooting stops
+  if(b.wpn=='pistol'&&(b.other.ammo>0||b.other.mags>0))swapWeapon(b);
   if(b.hurtT>0){ // under fire from someone unseen: break line of sight
    if(!b.cover&&b.threat){const s=findCover(b,b.threat,15,false);if(s){b.cover=s;setDest(b,s)}}
    dir=follow(b,dt);sprint=!!dir;if(!dir)stance='crouch'}

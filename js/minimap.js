@@ -1,4 +1,4 @@
-// minimap.js: Round minimap that turns with you: nearby cover, the center, and recent gunfire.
+// minimap.js: Square minimap that turns with you: nearby cover, the center, and recent gunfire.
 const mapCtx=$('map').getContext?.('2d'),pings=new Map(),MAPR=40;
 function mapPing(e){if(e.pos.distanceTo(P.pos)<75)pings.set(e,{x:e.pos.x,z:e.pos.z,t:2.5})}
 function drawMap(dt){for(const[e,p]of pings){p.t-=dt;if(p.t<=0)pings.delete(e)}

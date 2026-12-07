@@ -1,7 +1,12 @@
 // combat.js: Shared movement physics, shooting, damage, kills, match end, menus.
 // ---------- shared movement ----------
 function onGround(e){return e.vy==0&&e.pos.y<=groundAt(e.pos.x,e.pos.z,e.pos.y)+.01}
-function reload(e){if(e.alive&&e.reloading<=0&&e.ammo<CFG.mag){e.reloading=CFG.reload;if(e.isPlayer)aiming=false}}
+const gunOf=e=>CFG.weapons[e.wpn];
+function reload(e){if(e.alive&&e.reloading<=0&&e.mags>0&&e.ammo<gunOf(e).mag){e.reloading=gunOf(e).reload;if(e.isPlayer)aiming=false}}
+// holster the current weapon and draw the other; a half-done reload is lost
+function swapWeapon(e){if(!e.alive||e.swapT>0)return;const o=e.other;e.other={wpn:e.wpn,ammo:e.ammo,mags:e.mags};e.wpn=o.wpn;e.ammo=o.ammo;e.mags=o.mags;e.reloading=0;e.recoil=0;e.swapT=CFG.swapTime;setGun(e.isPlayer?gun:e.gun,e.wpn)}
+// empty magazine: reload, or draw the other weapon if there are no magazines left for this one
+function dryCheck(e){if(e.ammo>0||e.reloading>0)return;if(e.mags>0)reload(e);else if(e.other.ammo>0||e.other.mags>0)swapWeapon(e)}
 function jump(e){if(e.alive&&e.stance=='stand'&&onGround(e))e.vy=5.2}
 // slide feet-first on your back; when it ends you hip-heist round onto your stomach, head where your feet were
 function slide(e,wx,wz){e.slideDir.set(wx,wz);e.slideT=CFG.slideTime;e.flipT=0;e.stance='prone';e.supine=true;e.bodyYaw=Math.atan2(wx,wz)}
@@ -23,7 +28,7 @@ const ray=new THREE.Raycaster();let hitList=[];
 const eyeOf=(e,v=new THREE.Vector3())=>v.set(e.pos.x,e.pos.y+e.eye,e.pos.z);
 const chestOf=(e,v=new THREE.Vector3())=>v.set(e.pos.x,e.pos.y+(e.stance=='prone'?.25:e.eye*.72),e.pos.z);
 function clear(a,b){const d=b.clone().sub(a),l=d.length();ray.set(a,d.normalize());ray.far=l-.3;const h=ray.intersectObjects(solids,false);ray.far=Infinity;return !h.length}
-function shoot(e,origin,dir,spread){e.cd=60/CFG.rpm;e.ammo--;e.recoil=Math.min(e.recoil+1,8);
+function shoot(e,origin,dir,spread){e.cd=60/gunOf(e).rpm;e.ammo--;e.recoil=Math.min(e.recoil+1,8);
  dir=dir.clone();dir.x+=(Math.random()-.5)*spread;dir.y+=(Math.random()-.5)*spread;dir.z+=(Math.random()-.5)*spread;dir.normalize();
  ray.set(origin,dir);const hits=ray.intersectObjects([...solids,...hitList],false);let h=null;for(const x of hits)if(x.object.userData.ent!==e){h=x;break}
  const end=h?h.point:origin.clone().addScaledVector(dir,200);const g=e.isPlayer?gun:e.gun;
@@ -32,9 +37,9 @@ function shoot(e,origin,dir,spread){e.cd=60/CFG.rpm;e.ammo--;e.recoil=Math.min(e
  // gunfire is heard by nearby bots
  for(const b of BOTS)if(b!==e&&b.alive&&b.pos.distanceTo(e.pos)<55&&!b.target){b.heard=e.pos.clone().add(new THREE.Vector3((Math.random()-.5)*6,0,(Math.random()-.5)*6));b.alert=3}
  if(h){const v=h.object.userData.ent;
-  if(v){const head=h.object.userData.hit=='h';damage(v,head?CFG.headDmg:h.object.userData.hit=='b'?CFG.bodyDmg:CFG.limbDmg,e,head);puff(h.point,0x9b1c1c,8);if(e.isPlayer){$('cross').classList.add('hit');setTimeout(()=>$('cross').classList.remove('hit'),120)}}
+  if(v){const head=h.object.userData.hit=='h';damage(v,head?gunOf(e).head:h.object.userData.hit=='b'?gunOf(e).body:gunOf(e).limb,e,head);puff(h.point,0x9b1c1c,8);if(e.isPlayer){$('cross').classList.add('hit');setTimeout(()=>$('cross').classList.remove('hit'),120)}}
   else puff(h.point,h.object==ground?0x7a6a4a:0xbbbbbb,5,.05)}
- if(e.ammo<=0)reload(e)}
+ dryCheck(e)}
 function damage(v,n,from,head){if(!v.alive)return;v.hp-=n;v.regen=5;
  if(!v.isPlayer){v.det.set(from,Math.max(v.det.get(from)||0,.8));botHurt(v,from)}
  else{$('vig').style.opacity=.9;setTimeout(()=>$('vig').style.opacity=Math.max(0,(60-P.hp)/80),160)}
