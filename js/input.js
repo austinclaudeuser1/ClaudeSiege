@@ -11,7 +11,7 @@ function stanceRelease(){}
 function standUp(){if(P.alive){P.stance='stand';P.supine=false;P.slideT=0;P.flipT=0}}
 function jumpOrStand(){P.stance=='stand'?jump(P):standUp()}
 addEventListener('keydown',e=>{if(e.repeat)return;K[e.code]=1;if(e.code=='KeyR')reload(P);if(e.code=='KeyC'||e.code=='ControlLeft')stancePress();if(e.code=='Space')jumpOrStand()});
-addEventListener('blur',()=>{for(const k in K)K[k]=0;fire=false;aiming=false;P.steadyOn=false;crouchHeld=false});
+addEventListener('blur',()=>{for(const k in K)K[k]=0;fire=false;aiming=false;crouchHeld=false});
 addEventListener('keyup',e=>{K[e.code]=0;if(e.code=='KeyC'||e.code=='ControlLeft')stanceRelease()});
 R.domElement.addEventListener('mousedown',e=>{if(touch)return;if(!locked&&P.alive)R.domElement.requestPointerLock?.();else if(e.button==2)aiming=true;else if(e.button==0)fire=true});
 addEventListener('mouseup',e=>{if(e.button==2)aiming=false;else if(e.button==0)fire=false});addEventListener('contextmenu',e=>e.preventDefault());
@@ -30,5 +30,5 @@ function tbtn(id,down,up,aim){const el=$(id);let tid=null,lx=0,ly=0;
  el.addEventListener('touchmove',e=>{if(!aim)return;for(const t of e.changedTouches)if(t.identifier==tid){lookBy(t.clientX-lx,t.clientY-ly,.0055);lx=t.clientX;ly=t.clientY}e.preventDefault()},{passive:false});
  const u=()=>{el.classList.remove('on');up&&up()};el.addEventListener('touchend',u);el.addEventListener('touchcancel',u)}
 tbtn('bf',()=>fire=true,()=>fire=false,true);tbtn('br',()=>reload(P));tbtn('bc',stancePress,stanceRelease);tbtn('bj',jumpOrStand);
-// phone: AIM and STEADY are tap on / tap off, so your thumb is free to look and fire
-tbtn('ba',()=>{aiming=!aiming;if(!aiming)P.steadyOn=false});tbtn('bs',()=>{if(aiming)P.steadyOn=!P.steadyOn});
+// phone: AIM is tap on / tap off and you can drag from it to look; second FIRE button for the left thumb
+tbtn('ba',()=>aiming=!aiming,null,true);tbtn('bf2',()=>fire=true,()=>fire=false,true);

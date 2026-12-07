@@ -1,7 +1,7 @@
 // combat.js: Shared movement physics, shooting, damage, kills, match end, menus.
 // ---------- shared movement ----------
 function onGround(e){return e.vy==0&&e.pos.y<=groundAt(e.pos.x,e.pos.z,e.pos.y)+.01}
-function reload(e){if(e.alive&&e.reloading<=0&&e.ammo<CFG.mag)e.reloading=CFG.reload}
+function reload(e){if(e.alive&&e.reloading<=0&&e.ammo<CFG.mag){e.reloading=CFG.reload;if(e.isPlayer)aiming=false}}
 function jump(e){if(e.alive&&e.stance=='stand'&&onGround(e))e.vy=5.2}
 // slide feet-first on your back; when it ends you hip-heist round onto your stomach, head where your feet were
 function slide(e,wx,wz){e.slideDir.set(wx,wz);e.slideT=CFG.slideTime;e.flipT=0;e.stance='prone';e.supine=true;e.bodyYaw=Math.atan2(wx,wz)}

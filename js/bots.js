@@ -4,12 +4,12 @@ const tmp=new THREE.Vector3();
 const angWrap=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
 const rand=(a,b)=>a+Math.random()*(b-a);
 const yawTo=(b,p)=>Math.atan2(-(p.x-b.pos.x),-(p.z-b.pos.z));
-function resetBrain(e){Object.assign(e,{dest:null,path:[],wait:0,threat:null,threatT:0,hurtT:0,peeking:false,peekT:0,lowT:0,prevX:e.pos.x,prevZ:e.pos.z,peekSpot:null,cover:null,watch:0,watchT:0,overwatch:rand(2,9),repath:0,stuck:0})}
+function resetBrain(e){Object.assign(e,{dest:null,path:[],wait:0,threat:null,threatT:0,hurtT:0,peeking:false,peekT:0,lowT:0,prevX:e.pos.x,prevZ:e.pos.z,peekSpot:null,cover:null,watch:0,watchT:0,overwatch:rand(1,4),strafe:1,strafeT:0,fightT:0,repath:0,stuck:0})}
 // shot at: remember where it came from and get to cover right away
 function botHurt(b,from){if(b.moving&&b.stance=='stand'&&onGround(b)&&Math.random()<.5)botSlide(b);b.threat=from.pos.clone();b.threatT=7;b.hurtT=2.5;b.heard=b.threat.clone();b.alert=3;b.cover=null;b.dest=null;b.peeking=false;b.peekT=rand(.5,1.2);b.wait=0}
 // same slide as the player, along the way the bot is running, only if there is room
 function botSlide(b){const dx=b.pos.x-b.prevX,dz=b.pos.z-b.prevZ,l=Math.hypot(dx,dz);if(l<.01)return;
- if(!walkLine(b.pos.x,b.pos.z,b.pos.x+dx/l*5,b.pos.z+dz/l*5))return;slide(b,dx/l,dz/l);b.lowT=CFG.slideTime+CFG.flipTime+rand(.4,1.2)}
+ if(!walkLine(b.pos.x,b.pos.z,b.pos.x+dx/l*5,b.pos.z+dz/l*5))return;slide(b,dx/l,dz/l);b.lowT=CFG.slideTime+rand(.5,.8)}
 // hidden = a crouched body at this spot can't be seen from the threat
 const hidden=(s,th)=>!los(th.x,th.y+1.4,th.z,s.x,.95,s.z);
 function taken(b,s){return BOTS.some(o=>o!==b&&o.alive&&o.dest&&Math.hypot(o.dest.x-s.x,o.dest.z-s.z)<2.5)}
@@ -47,9 +47,9 @@ function botThink(b,dt){
  // choose target: nearest fully detected visible enemy
  let best=null,bd=1e9;for(const o of b.vis||[])if(o.alive&&b.det.get(o)>=1){const d=o.pos.distanceTo(b.pos);if(d<bd){bd=d;best=o}}
  if(best!==b.target){if(best){b.react=.22+Math.random()*.25/b.skill;b.err.set((Math.random()-.5)*.35,(Math.random()-.5)*.2).multiplyScalar(1+bd/40)}
-  else{b.dest=null;b.wait=rand(1,2.5)}
-  b.target=best;b.peekSpot=null}
- b.threatT-=dt;b.hurtT-=dt;b.alert-=dt;b.pause-=dt;if(b.threatT<=0)b.threat=null;if(b.alert<=0)b.heard=null;
+  else{b.dest=null;b.wait=rand(.2,.8)}
+  b.target=best;b.peekSpot=null;b.fightT=rand(.8,1.6)}
+ b.threatT-=dt;b.hurtT-=dt;b.alert-=dt;if(b.threatT<=0)b.threat=null;if(b.alert<=0)b.heard=null;
  const holding=inZone(b.pos),rival=zone.inside.find(o=>o!==b),urgent=ALL.some(o=>o!==b&&o.holdT>CFG.holdGoal*.7&&o===zone.holder);
  let dir=null,sprint=false,stance='stand';
  if(b.target){const t=b.target;b.threat=t.pos.clone();b.threatT=7;
@@ -61,28 +61,34 @@ function botThink(b,dt){
   wantYaw+=(Math.sin(pt*1.9)+Math.sin(pt*4.1)*.5)*wa;wantPitch+=(Math.sin(pt*1.5+1)+Math.sin(pt*3.7)*.5)*wa*.8;
   turnTo(b,wantYaw,dt,5);b.pitch+=Math.max(-5*dt,Math.min(5*dt,wantPitch-b.pitch));
   // get behind something, then alternate between hiding and peeking
-  if(!b.cover&&hd>7){const s=findCover(b,t.pos,12,holding);if(s){b.cover=s;setDest(b,s);b.peekT=rand(.4,1);b.peeking=false}else stance=hd>30?'prone':'crouch'}
+  b.fightT-=dt;
+  if(!b.cover&&hd>7&&(b.hurtT>0||b.fightT<=0)){const s=findCover(b,t.pos,12,holding);if(s){b.cover=s;setDest(b,s);b.peekT=rand(.4,1);b.peeking=false}else stance=hd>30?'prone':'crouch'}
   const moving=b.cover&&!b.peeking&&b.dest;
-  if(moving){dir=follow(b,dt);sprint=false}
+  if(moving){dir=follow(b,dt);sprint=!!dir&&b.hurtT>0&&Math.hypot(b.dest.x-b.pos.x,b.dest.z-b.pos.z)>6}
   else if(b.cover){b.peekT-=dt;
    if(b.peekT<=0){b.peeking=!b.peeking;
     if(b.peeking){b.peekT=rand(1,2.2);b.peekSpot=los(b.pos.x,b.pos.y+CFG.eye.stand,b.pos.z,c.x,c.y,c.z)?null:findPeek(b,t);if(b.peekSpot)setDest(b,b.peekSpot)}
     else{b.peekT=b.hp<50?rand(1.8,3.5):rand(.7,1.8);setDest(b,b.cover);if(Math.random()<.2)b.cover=null}}
    dir=follow(b,dt);if(!b.peeking&&!dir){stance='crouch';if(b.ammo<CFG.mag*.6)reload(b)}}
-  else if(hd<=7)stance='crouch';
+  else if(hd>7&&b.fightT>0)stance='crouch'; // first contact: shoot before moving
+  else if(hd<=7){ // close range: strafe while spraying
+   b.strafeT-=dt;if(b.strafeT<=0){b.strafeT=rand(.3,.9);b.strafe*=-1}
+   const a=yawTo(b,t.pos);dir={x:Math.cos(a)*b.strafe,z:-Math.sin(a)*b.strafe};stance='stand'}
   b.react-=dt;
-  if(b.react<=0&&b.flipT<=0&&b.reloading<=0&&b.cd<=0&&b.ammo>0&&Math.abs(angWrap(wantYaw-b.yaw))<.12&&b.pause<=0&&clear(eye,c)){
+  // full auto at the player's fire rate; like you, no shooting while sprinting
+  if(sprint&&hd>12)turnTo(b,Math.atan2(-dir.x,-dir.z),dt,14);else sprint=false;
+  if(!sprint&&b.react<=0&&b.flipT<=0&&b.reloading<=0&&b.cd<=0&&b.ammo>0&&Math.abs(angWrap(wantYaw-b.yaw))<.12&&clear(eye,c)){
    const d=new THREE.Vector3(-Math.sin(b.yaw)*Math.cos(b.pitch),Math.sin(b.pitch),-Math.cos(b.yaw)*Math.cos(b.pitch));
-   const spread=(b.stance=='prone'?.01:b.stance=='crouch'?.018:.03)+(b.moving?.02:0)+b.recoil*.003+.02/b.skill;shoot(b,eye,d,spread);
-   b.burst++;if(b.burst>=2+((Math.random()*4)|0)){b.burst=0;b.pause=.25+Math.random()*.5}}
+   const spread=(b.stance=='prone'?.004:b.stance=='crouch'?.008:.014)+(b.moving?.012:0)+b.recoil*.00045+.015/b.skill;shoot(b,eye,d,spread);
+   b.pitch+=.0036;b.yaw+=(Math.random()-.5)*.0018}
  }else{
   b.pitch*=.9;b.peeking=false;if(b.ammo<18&&b.reloading<=0)reload(b);
   if(b.hurtT>0){ // under fire from someone unseen: break line of sight
    if(!b.cover&&b.threat){const s=findCover(b,b.threat,15,false);if(s){b.cover=s;setDest(b,s)}}
    dir=follow(b,dt);sprint=!!dir;if(!dir)stance='crouch'}
   else{b.cover=null;
-   if(b.dest){dir=follow(b,dt);sprint=!holding&&(!b.heard||urgent);if(holding||(b.heard&&!urgent&&b.heard.distanceTo(b.pos)<20)){sprint=false;stance='crouch'}
-    if(!dir)b.wait=holding?rand(4,8):urgent?0:rand(1,3.5)}
+   if(b.dest){dir=follow(b,dt);sprint=!!dir&&(!holding||!inZone(b.dest||b.pos));
+    if(!dir)b.wait=holding?rand(2,5):urgent?0:rand(.3,1.2)}
    else{b.wait-=dt;stance='crouch';
     if(holding){
      // sit tight and watch the doorways; if someone else is inside, go and clear them out
@@ -91,16 +97,16 @@ function botThink(b,dt){
     else{
      // hang back and let a firefight in the center thin itself out before moving in
      if(zone.count>1&&Math.hypot(b.pos.x,b.pos.z)<32&&b.overwatch>0&&!urgent){b.overwatch-=dt}
-     else if(b.wait<=0||urgent){const s=Math.hypot(b.pos.x,b.pos.z)>16&&!urgent?nextHop(b,b.threat):null;setDest(b,s||centerSpot(b));b.overwatch=rand(2,9)}}}
+     else if(b.wait<=0||urgent){const s=Math.hypot(b.pos.x,b.pos.z)>16&&!urgent?nextHop(b,b.threat):null;setDest(b,s||centerSpot(b));b.overwatch=rand(1,4)}}}
    // where to look: threats and noises first, otherwise sweep while paused, face forward while running
-   if(!sprint||b.heard){b.watchT-=dt;if(b.watchT<=0){b.watchT=rand(.7,1.6);b.watch=rand(-1.4,1.4)}
+   if(!sprint){b.watchT-=dt;if(b.watchT<=0){b.watchT=rand(.7,1.6);b.watch=rand(-1.4,1.4)}
     const focus=b.heard||b.threat;turnTo(b,focus?yawTo(b,focus)+b.watch*.25:(holding?b.watch*2.2:yawTo(b,{x:0,z:0})+b.watch),dt,4)}}
-  if(sprint&&dir&&!b.heard)turnTo(b,Math.atan2(-dir.x,-dir.z),dt,7)}
- b.stance=stance=='stand'||!dir?stance:'crouch';
+  if(sprint&&dir)turnTo(b,Math.atan2(-dir.x,-dir.z),dt,14)}
+ b.stance=dir?'stand':stance; // on the move they run upright; crouch and prone are for holding still
  // sliding, rolling over and the moment after: stay down
  b.lowT-=dt;if(b.slideT>0||b.flipT>0||b.lowT>0){b.stance='prone';dir=null;sprint=false}
  // sometimes slide into cover at the end of a sprint
- if(sprint&&dir&&b.dest){const d=Math.hypot(b.dest.x-b.pos.x,b.dest.z-b.pos.z);if(d>4&&d<5.5&&b.path.length<2&&Math.random()<dt*5)botSlide(b)}
+ if(sprint&&dir&&b.dest){const d=Math.hypot(b.dest.x-b.pos.x,b.dest.z-b.pos.z);if(d>4&&d<5.5&&b.path.length<2&&Math.random()<dt*8)botSlide(b)}
  b.prevX=b.pos.x;b.prevZ=b.pos.z;
  let mx=0,mz=0;if(dir){const sn=Math.sin(b.yaw),cs=Math.cos(b.yaw);mx=dir.x*cs-dir.z*sn;mz=dir.x*sn+dir.z*cs}
  const prog=moveBody(b,mx,mz,sprint&&mz<-.5,dt);
