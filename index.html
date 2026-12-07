@@ -14,13 +14,16 @@ canvas{display:block}
 #tr{top:calc(10px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));text-align:right}
 #ammo{bottom:calc(16px + env(safe-area-inset-bottom,0px));left:max(16px,env(safe-area-inset-left,0px));font-size:30px}
 #ammo small{font-size:14px;color:var(--dim);display:block}
-#hpw{position:fixed;top:calc(62px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));width:160px;height:6px;background:#0007;border-radius:3px;overflow:hidden}
+#hpw{pointer-events:none;position:fixed;top:calc(100px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));width:170px;height:10px;background:#0007;border-radius:3px;overflow:hidden}
 #hpb{height:100%;width:100%;background:var(--ok)}
 #cross{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none}
 #cross i{position:absolute;background:var(--fg);box-shadow:0 0 2px #000}
 #cross i:nth-child(1){left:-1px;top:-14px;width:2px;height:8px}#cross i:nth-child(2){left:-1px;top:6px;width:2px;height:8px}
 #cross i:nth-child(3){top:-1px;left:-14px;height:2px;width:8px}#cross i:nth-child(4){top:-1px;left:6px;height:2px;width:8px}
 #cross.hit i{background:var(--bad)}
+#jb,#jk{position:fixed;display:none;pointer-events:none;border-radius:50%}
+#jb{width:110px;height:110px;margin:-55px 0 0 -55px;border:2px solid #fff6;background:#0003}
+#jk{width:48px;height:48px;margin:-24px 0 0 -24px;background:#ffffff88;border:2px solid #fffa}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(transparent 50%,#c00a);opacity:0;transition:opacity .3s}
 #lb{top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:62vw;font-size:12px}
 #lb span{background:#0007;border-radius:4px;padding:3px 7px;white-space:nowrap}#lb .me{background:#ffb02ecc;color:#111;text-shadow:none}
@@ -42,7 +45,7 @@ canvas{display:block}
 <body>
 <div class="hud" id="lb"></div><div class="hud" id="tl"></div><div class="hud" id="tr"></div><div class="hud" id="feed"></div>
 <div class="hud" id="ammo"></div><div id="hpw"><div id="hpb"></div></div>
-<div id="cross"><i></i><i></i><i></i><i></i></div><div id="vig"></div>
+<div id="cross"><i></i><i></i><i></i><i></i></div><div id="jb"></div><div id="jk"></div><div id="vig"></div>
 <div class="b" id="bf">FIRE</div><div class="b" id="br">RELOAD</div><div class="b" id="bc">STAND</div><div class="b" id="bj">JUMP</div>
 <div id="msg"><h1>CG SEIGE</h1>
 <p>Free-for-all on an outdoor field. Eight fighters, everyone against everyone. Use the containers, barriers and sandbags as cover. First to 25 kills wins.</p>

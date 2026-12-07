@@ -11,12 +11,12 @@ function makeSoldier(ent,i){
  const uni=new THREE.MeshLambertMaterial({color:CAMO[i%8]}),band=new THREE.MeshLambertMaterial({color:BAND[i%8]}),helm=new THREE.MeshLambertMaterial({color:CAMO[(i+3)%8]});
  const g=new THREE.Group(),rig=new THREE.Group();g.add(rig);S.add(g);
  const mk=(w,h,d,m,x,y,z,parent,hit)=>{const p=new THREE.Mesh(box(w,h,d),m);p.position.set(x,y,z);p.castShadow=true;parent.add(p);if(hit){p.userData={hit,ent};ent.parts.push(p)}return p};
- const legs=[-.13,.13].map(x=>{const l=new THREE.Group();l.position.set(x,.85,0);rig.add(l);mk(.2,.75,.24,uni,0,-.38,0,l,'b');mk(.22,.12,.3,boot,0,-.8,-.03,l,'b');return l});
+ const legs=[-.13,.13].map(x=>{const l=new THREE.Group();l.position.set(x,.85,0);rig.add(l);mk(.2,.75,.24,uni,0,-.38,0,l,'l');mk(.22,.12,.3,boot,0,-.8,-.03,l,'l');return l});
  const up=new THREE.Group();up.position.y=.85;rig.add(up);mk(.5,.62,.3,uni,0,.32,0,up,'b');mk(.54,.46,.34,vest,0,.36,0,up,'b');
  const aim=new THREE.Group();aim.position.y=.6;up.add(aim);
  mk(.24,.26,.26,skin,0,.26,0,aim,'h');mk(.3,.13,.31,helm,0,.42,.01,aim,'h');
  // arms reaching to the rifle
- const ra=mk(.13,.13,.42,uni,.24,-.12,-.16,aim);ra.rotation.set(.25,-.35,0);const la=mk(.13,.13,.5,uni,-.1,-.1,-.27,aim);la.rotation.set(.15,.55,0);mk(.15,.06,.15,band,.27,-.05,-.04,aim);
+ const ra=mk(.13,.13,.42,uni,.24,-.12,-.16,aim,'a');ra.rotation.set(.25,-.35,0);const la=mk(.13,.13,.5,uni,-.1,-.1,-.27,aim,'a');la.rotation.set(.15,.55,0);mk(.15,.06,.15,band,.27,-.05,-.04,aim);
  const gun=rifle();gun.position.set(.11,-.12,-.2);aim.add(gun);
  Object.assign(ent,{g,rig,legs,up,aim,gun})}
 // ---------- entities ----------
@@ -27,7 +27,8 @@ function newEnt(name,isPlayer){const e={name,isPlayer,pos:new THREE.Vector3(),vy
 const P=newEnt('You',true);
 // player hitboxes (invisible, used by bot bullets)
 const hb=new THREE.MeshBasicMaterial({visible:false});
-const pBody=new THREE.Mesh(box(.5,1,.5),hb),pHead=new THREE.Mesh(box(.28,.3,.28),hb);pBody.userData={hit:'b',ent:P};pHead.userData={hit:'h',ent:P};S.add(pBody,pHead);P.parts.push(pBody,pHead);
+const pBody=new THREE.Mesh(box(.5,1,.5),hb),pHead=new THREE.Mesh(box(.28,.3,.28),hb);pBody.userData={hit:'b',ent:P};pHead.userData={hit:'h',ent:P};const pLegs=new THREE.Mesh(box(.5,1,.5),hb),pArmL=new THREE.Mesh(box(1,1,1),hb),pArmR=new THREE.Mesh(box(1,1,1),hb);pLegs.userData={hit:'l',ent:P};pArmL.userData=pArmR.userData={hit:'a',ent:P};
+S.add(pBody,pHead,pLegs,pArmL,pArmR);P.parts.push(pBody,pHead,pLegs,pArmL,pArmR);
 for(let i=0;i<CFG.bots;i++){const b=newEnt(NAMES[i%8],false);makeSoldier(b,i)}
 const BOTS=ALL.filter(e=>!e.isPlayer);
 // ---------- player weapon ----------

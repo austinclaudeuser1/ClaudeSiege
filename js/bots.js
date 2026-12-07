@@ -23,7 +23,9 @@ function botThink(b,dt){
   const c=chestOf(t,tmp),dx=c.x-eye.x,dz=c.z-eye.z,dy=c.y-eye.y,hd=Math.hypot(dx,dz);
   // aim error settles over time, gets bigger when target moves or bot moves
   b.err.multiplyScalar(Math.exp(-dt*2.2*b.skill));if(t.moving)b.err.x+=(Math.random()-.5)*dt*.15;
-  const wantYaw=Math.atan2(-dx,-dz)+b.err.x,wantPitch=Math.atan2(dy,hd)+b.err.y;
+  let wantYaw=Math.atan2(-dx,-dz)+b.err.x,wantPitch=Math.atan2(dy,hd)+b.err.y;
+  const wa=(b.stance=='prone'?.3:b.stance=='crouch'?.6:1)*(b.moving?2.6:1)*(1+(1-Math.max(0,b.hp)/100)*1.5)*.005/b.skill,pt=performance.now()/1000+b.skill*17;
+  wantYaw+=(Math.sin(pt*1.9)+Math.sin(pt*4.1)*.5)*wa;wantPitch+=(Math.sin(pt*1.5+1)+Math.sin(pt*3.7)*.5)*wa*.8;
   const turn=5*dt;const dyaw=angWrap(wantYaw-b.yaw);b.yaw+=Math.max(-turn,Math.min(turn,dyaw));b.pitch+=Math.max(-turn,Math.min(turn,wantPitch-b.pitch));
   // combat stance and movement
   b.stanceT-=dt;if(b.stanceT<=0){b.stanceT=1.5+Math.random()*2.5;const r=Math.random();b.stance=hd>30&&r<.25?'prone':r<.55?'crouch':'stand';b.strafe=Math.random()<.5?-1:1;b.push=hd>45?-.6:hd<10?.5:0}

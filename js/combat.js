@@ -21,7 +21,7 @@ function shoot(e,origin,dir,spread){e.cd=60/CFG.rpm;e.ammo--;e.recoil=Math.min(e
  // gunfire is heard by nearby bots
  for(const b of BOTS)if(b!==e&&b.alive&&b.pos.distanceTo(e.pos)<55&&!b.target){b.heard=e.pos.clone().add(new THREE.Vector3((Math.random()-.5)*6,0,(Math.random()-.5)*6));b.alert=4}
  if(h){const v=h.object.userData.ent;
-  if(v){const head=h.object.userData.hit=='h';damage(v,head?CFG.headDmg:CFG.dmg,e,head);puff(h.point,0x9b1c1c,8);if(e.isPlayer){$('cross').classList.add('hit');setTimeout(()=>$('cross').classList.remove('hit'),120)}}
+  if(v){const head=h.object.userData.hit=='h';damage(v,head?CFG.headDmg:h.object.userData.hit=='b'?CFG.bodyDmg:CFG.limbDmg,e,head);puff(h.point,0x9b1c1c,8);if(e.isPlayer){$('cross').classList.add('hit');setTimeout(()=>$('cross').classList.remove('hit'),120)}}
   else puff(h.point,h.object==ground?0x7a6a4a:0xbbbbbb,5,.05)}
  if(e.ammo<=0)reload(e)}
 function damage(v,n,from,head){if(!v.alive)return;v.hp-=n;v.regen=5;
