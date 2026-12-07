@@ -6,7 +6,7 @@ function update(dt,t){
  for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t-=dt;if(f.v){f.v.y-=9*dt;f.o.position.addScaledVector(f.v,dt);f.o.material.opacity=f.t*2}else f.o.material.opacity=f.t/f.max*.85;if(f.t<=0){S.remove(f.o);f.o.geometry.dispose();fx.splice(i,1)}}
  hitList=ALL.filter(e=>e.alive).flatMap(e=>e.parts);
  // player
- $('bc').textContent=P.stance=='crouch'?'LAY':'CROUCH';$('bc').classList.toggle('on',P.stance!='stand');$('bj').textContent=P.stance=='stand'?'JUMP':'STAND';
+ $('bc').textContent=P.stance=='prone'?'STAND':P.stance=='crouch'?'LAY':'CROUCH';$('bc').classList.toggle('on',P.stance!='stand');$('bj').textContent=P.stance=='stand'?'JUMP':'STAND';
  // lying down: body follows your look until you look behind you, then you roll onto your back (and back again)
  if(P.alive&&P.stance=='prone'&&P.slideT<=0){const rel=angW(P.yaw-P.bodyYaw);if(!P.supine){if(Math.abs(rel)>1.95)P.supine=true;else P.bodyYaw+=rel*Math.min(1,dt*3)}else if(Math.abs(rel)<1.15)P.supine=false}
  if(P.alive){let mx=joy.dx,mz=joy.dy;if(K.KeyW)mz=-1;if(K.KeyS)mz=1;if(K.KeyA)mx=-1;if(K.KeyD)mx=1;
@@ -17,13 +17,14 @@ function update(dt,t){
  for(const e of ALL){e.cd-=dt;e.recoil=Math.max(0,e.recoil-dt*12);if(e.reloading>0){e.reloading-=dt;if(e.reloading<=0)e.ammo=CFG.mag}
   if(e.alive){}
   else if(!e.isPlayer&&!over){e.respawnT-=dt;if(e.respawnT<=0)spawn(e)}}
+ updateZone(dt);
  for(const b of BOTS){if(b.alive)botThink(b,dt);if(b.alive||b.respawnT>0){b.g.visible=b.alive||b.respawnT>1.5;if(b.alive)poseBot(b,dt,t)}}
  if(P.alive)posePlayer(dt);
  // aim down sights: 2x zoom while firing, gun lifts to the eye
  zoom+=((fire&&P.alive&&P.reloading<=0?2:1)-zoom)*Math.min(1,dt*12);cam.fov=2*Math.atan(Math.tan(36*Math.PI/180)/zoom)*180/Math.PI;cam.updateProjectionMatrix();
  const ads=Math.max(0,Math.min(1,zoom-1));$('cross').style.opacity=1-Math.min(1,ads*3);
  // camera + weapon
- const ho=P.prone*.7;cam.position.set(P.pos.x-Math.sin(P.bodyYaw)*ho,P.pos.y+P.eye+Math.sin(P.bob)*.04,P.pos.z-Math.cos(P.bodyYaw)*ho);const mv=P.moving?1:0,sf=P.spr?1.8:1,stf=P.stance=='prone'?.35:P.stance=='crouch'?.65:1,hurt=1+(1-Math.max(0,P.hp)/100)*1.5,wa=stf*hurt*(mv?(P.spr?.012:.0055):.002)*(1-ads*.35);
+ const ho=P.prone*.7,fw=.22*(1-P.prone);cam.position.set(P.pos.x-Math.sin(P.bodyYaw)*ho-Math.sin(P.yaw)*fw,P.pos.y+P.eye+Math.sin(P.bob)*.04,P.pos.z-Math.cos(P.bodyYaw)*ho-Math.cos(P.yaw)*fw);const mv=P.moving?1:0,sf=P.spr?1.8:1,stf=P.stance=='prone'?.35:P.stance=='crouch'?.65:1,hurt=1+(1-Math.max(0,P.hp)/100)*1.5,wa=stf*hurt*(mv?(P.spr?.012:.0055):.002)*(1-ads*.35);
  const wy=(Math.sin(t*1.3)+Math.sin(t*2.9+1.7)*.6)*wa,wp=(Math.sin(t*1.1+.5)+Math.sin(t*3.3)*.5)*wa*.8+Math.sin(P.bob)*.007*mv*sf*stf;
  cam.rotation.set(P.pitch+wp,P.yaw+wy,Math.sin(P.bob*.5)*.014*mv*sf*stf+wy*.4,'YXZ');sky.position.copy(cam.position);
  const rl=P.reloading>0?Math.sin((1-P.reloading/CFG.reload)*Math.PI):0;
@@ -32,9 +33,9 @@ function update(dt,t){
  gun.rotation.x=rl*.7-glP;gun.rotation.y=glY;gun.rotation.z=rl*.4;
  sunL.position.copy(P.pos).addScaledVector(SUN,80);sunL.target.position.copy(P.pos);
  // HUD
- const lb=[...ALL].sort((a,b)=>b.kills-a.kills||a.deaths-b.deaths);const rank=lb.indexOf(P)+1;
- $('lb').innerHTML=lb.slice(0,5).map((e,i)=>`<span class="${e.isPlayer?'me':''}">${i+1}. ${e.name} <b>${e.kills}</b></span>`).join('')+(rank>5?`<span class="me">${rank}. You <b>${P.kills}</b></span>`:'');
- $('tl').innerHTML=`FIRST TO ${CFG.killGoal}<br><span style="color:var(--dim)">You: ${P.kills} K · ${P.deaths} D · #${rank}</span>`;
+ const lb=[...ALL].sort(byHold);const rank=lb.indexOf(P)+1,sec=e=>Math.floor(e.holdT)+'s';
+ $('lb').innerHTML=lb.slice(0,5).map((e,i)=>`<span class="${e.isPlayer?'me':''}">${i+1}. ${e.name} <b>${sec(e)}</b></span>`).join('')+(rank>5?`<span class="me">${rank}. You <b>${sec(P)}</b></span>`:'');
+ $('tl').innerHTML=`HOLD THE CENTER ${CFG.holdGoal}s<br><span style="color:var(--dim)">You: ${sec(P)} · ${P.kills} K · ${P.deaths} D</span><br>${zoneText()}`;
  $('tr').textContent=P.slideT>0?'SLIDE':P.stance=='prone'&&P.supine?'ON BACK':P.stance.toUpperCase();
  $('ammo').innerHTML=P.reloading>0?'<span style="color:var(--accent)">RELOADING</span>':`${P.ammo}<small>/ ${CFG.mag} · CG-7 rifle</small>`;
  $('hpb').style.width=Math.max(0,P.hp)+'%';$('hpb').style.background=P.hp<35?'var(--bad)':'var(--ok)';

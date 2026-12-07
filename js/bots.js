@@ -1,7 +1,33 @@
-// bots.js: Bot AI: vision, detection, reaction, aim, stance, movement, and bot posing.
+// bots.js: Bot AI: vision, detection, aim, tactics (cover hops, peeking, holding the center), and bot posing.
 // ---------- bot brain ----------
-const tmp=new THREE.Vector3(),tmp2=new THREE.Vector3();
+const tmp=new THREE.Vector3();
 const angWrap=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
+const rand=(a,b)=>a+Math.random()*(b-a);
+const yawTo=(b,p)=>Math.atan2(-(p.x-b.pos.x),-(p.z-b.pos.z));
+function resetBrain(e){Object.assign(e,{dest:null,path:[],wait:0,threat:null,threatT:0,hurtT:0,peeking:false,peekT:0,peekSpot:null,cover:null,watch:0,watchT:0,overwatch:rand(2,9),repath:0,stuck:0})}
+// shot at: remember where it came from and get to cover right away
+function botHurt(b,from){b.threat=from.pos.clone();b.threatT=7;b.hurtT=2.5;b.heard=b.threat.clone();b.alert=3;b.cover=null;b.dest=null;b.peeking=false;b.peekT=rand(.5,1.2);b.wait=0}
+// hidden = a crouched body at this spot can't be seen from the threat
+const hidden=(s,th)=>!los(th.x,th.y+1.4,th.z,s.x,.95,s.z);
+function taken(b,s){return BOTS.some(o=>o!==b&&o.alive&&o.dest&&Math.hypot(o.dest.x-s.x,o.dest.z-s.z)<2.5)}
+// best nearby cover: close to us, hidden from the threat, optionally kept inside the center
+function findCover(b,th,max,keepIn){let best=null,bs=1e9;for(const s of coverSpots){const d=Math.hypot(s.x-b.pos.x,s.z-b.pos.z);if(d>max||(keepIn&&!inZone(s))||d>=bs)continue;
+ if(taken(b,s)||(th&&!hidden(s,th)))continue;bs=d;best=s}return best}
+// next bound toward the center: a cover spot that makes real progress without a long exposed run
+function nextHop(b,th){const here=Math.hypot(b.pos.x,b.pos.z);let best=null,bs=-1e9;
+ for(const s of coverSpots){const d=Math.hypot(s.x-b.pos.x,s.z-b.pos.z);if(d<4||d>18)continue;const gain=here-Math.hypot(s.x,s.z);if(gain<3||taken(b,s))continue;
+  let v=gain-d*.45+Math.random()*5;if(th&&hidden(s,th))v+=8;if(v>bs){bs=v;best=s}}return best}
+function centerSpot(b){const c=coverSpots.filter(s=>inZone(s)&&!taken(b,s)&&Math.hypot(s.x-b.pos.x,s.z-b.pos.z)>3);return c.length?c[(Math.random()*c.length)|0]:{x:0,z:2}}
+function setDest(b,s){b.dest={x:s.x,z:s.z};b.path=findPath(b.pos.x,b.pos.z,s.x,s.z);b.repath=4}
+// returns the world direction to walk, or null once arrived
+function follow(b,dt){if(!b.dest)return null;if(Math.hypot(b.dest.x-b.pos.x,b.dest.z-b.pos.z)<.5){b.dest=null;return null}
+ b.repath-=dt;if(b.repath<=0)setDest(b,b.dest);const p=b.path;
+ while(p.length>1&&(Math.hypot(p[0].x-b.pos.x,p[0].z-b.pos.z)<.5||walkLine(b.pos.x,b.pos.z,p[1].x,p[1].z)))p.shift();
+ const w=p[0]||b.dest,dx=w.x-b.pos.x,dz=w.z-b.pos.z,l=Math.hypot(dx,dz)||1;return{x:dx/l,z:dz/l}}
+// a step to the side from which the target can be shot while standing
+function findPeek(b,t){const a=yawTo(b,t.pos),e=chestOf(t,tmp);for(const d of[1.2,2.2,3.2])for(const s of[1,-1]){const x=b.pos.x+Math.cos(a)*s*d,z=b.pos.z-Math.sin(a)*s*d;
+ if(isFree(x,z)&&walkLine(b.pos.x,b.pos.z,x,z)&&los(x,1.6,z,e.x,e.y,e.z))return{x,z}}return null}
+function turnTo(b,yaw,dt,rate=6){const turn=rate*dt,d=angWrap(yaw-b.yaw);b.yaw+=Math.max(-turn,Math.min(turn,d))}
 function botThink(b,dt){
  const eye=eyeOf(b,new THREE.Vector3());
  // vision every ~0.12s: field of view 110°, range limited by distance and target stance
@@ -17,36 +43,60 @@ function botThink(b,dt){
   b.det.set(o,Math.max(0,Math.min(1.5,v)))}
  // choose target: nearest fully detected visible enemy
  let best=null,bd=1e9;for(const o of b.vis||[])if(o.alive&&b.det.get(o)>=1){const d=o.pos.distanceTo(b.pos);if(d<bd){bd=d;best=o}}
- if(best!==b.target){if(best){b.react=.22+Math.random()*.25/b.skill;b.err.set((Math.random()-.5)*.35,(Math.random()-.5)*.2).multiplyScalar(1+bd/40);b.stanceT=0}b.target=best}
- let mx=0,mz=0,sprint=false;
- if(b.target){const t=b.target;b.lastSeen=t.pos.clone();b.alert=6;
+ if(best!==b.target){if(best){b.react=.22+Math.random()*.25/b.skill;b.err.set((Math.random()-.5)*.35,(Math.random()-.5)*.2).multiplyScalar(1+bd/40)}
+  else{b.dest=null;b.wait=rand(1,2.5)}
+  b.target=best;b.peekSpot=null}
+ b.threatT-=dt;b.hurtT-=dt;b.alert-=dt;b.pause-=dt;if(b.threatT<=0)b.threat=null;if(b.alert<=0)b.heard=null;
+ const holding=inZone(b.pos),rival=zone.inside.find(o=>o!==b),urgent=ALL.some(o=>o!==b&&o.holdT>CFG.holdGoal*.7&&o===zone.holder);
+ let dir=null,sprint=false,stance='stand';
+ if(b.target){const t=b.target;b.threat=t.pos.clone();b.threatT=7;
   const c=chestOf(t,tmp),dx=c.x-eye.x,dz=c.z-eye.z,dy=c.y-eye.y,hd=Math.hypot(dx,dz);
   // aim error settles over time, gets bigger when target moves or bot moves
   b.err.multiplyScalar(Math.exp(-dt*2.2*b.skill));if(t.moving)b.err.x+=(Math.random()-.5)*dt*.15;
   let wantYaw=Math.atan2(-dx,-dz)+b.err.x,wantPitch=Math.atan2(dy,hd)+b.err.y;
   const wa=(b.stance=='prone'?.3:b.stance=='crouch'?.6:1)*(b.moving?2.6:1)*(1+(1-Math.max(0,b.hp)/100)*1.5)*.005/b.skill,pt=performance.now()/1000+b.skill*17;
   wantYaw+=(Math.sin(pt*1.9)+Math.sin(pt*4.1)*.5)*wa;wantPitch+=(Math.sin(pt*1.5+1)+Math.sin(pt*3.7)*.5)*wa*.8;
-  const turn=5*dt;const dyaw=angWrap(wantYaw-b.yaw);b.yaw+=Math.max(-turn,Math.min(turn,dyaw));b.pitch+=Math.max(-turn,Math.min(turn,wantPitch-b.pitch));
-  // combat stance and movement
-  b.stanceT-=dt;if(b.stanceT<=0){b.stanceT=1.5+Math.random()*2.5;const r=Math.random();b.stance=hd>30&&r<.25?'prone':r<.55?'crouch':'stand';b.strafe=Math.random()<.5?-1:1;b.push=hd>45?-.6:hd<10?.5:0}
-  if(b.stance!='prone')mx=b.strafe;mz=b.push||0;if(b.stance=='stand'&&Math.random()<dt*.35)jump(b);if(Math.random()<dt*.5)b.strafe*=-1;
+  turnTo(b,wantYaw,dt,5);b.pitch+=Math.max(-5*dt,Math.min(5*dt,wantPitch-b.pitch));
+  // get behind something, then alternate between hiding and peeking
+  if(!b.cover&&hd>7){const s=findCover(b,t.pos,12,holding);if(s){b.cover=s;setDest(b,s);b.peekT=rand(.4,1);b.peeking=false}else stance=hd>30?'prone':'crouch'}
+  const moving=b.cover&&!b.peeking&&b.dest;
+  if(moving){dir=follow(b,dt);sprint=false}
+  else if(b.cover){b.peekT-=dt;
+   if(b.peekT<=0){b.peeking=!b.peeking;
+    if(b.peeking){b.peekT=rand(1,2.2);b.peekSpot=los(b.pos.x,b.pos.y+CFG.eye.stand,b.pos.z,c.x,c.y,c.z)?null:findPeek(b,t);if(b.peekSpot)setDest(b,b.peekSpot)}
+    else{b.peekT=b.hp<50?rand(1.8,3.5):rand(.7,1.8);setDest(b,b.cover);if(Math.random()<.2)b.cover=null}}
+   dir=follow(b,dt);if(!b.peeking&&!dir){stance='crouch';if(b.ammo<CFG.mag*.6)reload(b)}}
+  else if(hd<=7)stance='crouch';
   b.react-=dt;
-  if(b.react<=0&&b.reloading<=0&&b.cd<=0&&b.ammo>0&&Math.abs(dyaw)<.12&&b.pause<=0){
-   const dir=new THREE.Vector3(-Math.sin(b.yaw)*Math.cos(b.pitch),Math.sin(b.pitch),-Math.cos(b.yaw)*Math.cos(b.pitch));
-   const spread=(b.stance=='prone'?.01:b.stance=='crouch'?.018:.03)+(b.moving?.02:0)+b.recoil*.003+.02/b.skill;shoot(b,eye,dir,spread);
-   b.burst++;if(b.burst>=3+((Math.random()*5)|0)){b.burst=0;b.pause=.25+Math.random()*.5}}
-  b.pause-=dt;
+  if(b.react<=0&&b.reloading<=0&&b.cd<=0&&b.ammo>0&&Math.abs(angWrap(wantYaw-b.yaw))<.12&&b.pause<=0&&clear(eye,c)){
+   const d=new THREE.Vector3(-Math.sin(b.yaw)*Math.cos(b.pitch),Math.sin(b.pitch),-Math.cos(b.yaw)*Math.cos(b.pitch));
+   const spread=(b.stance=='prone'?.01:b.stance=='crouch'?.018:.03)+(b.moving?.02:0)+b.recoil*.003+.02/b.skill;shoot(b,eye,d,spread);
+   b.burst++;if(b.burst>=2+((Math.random()*4)|0)){b.burst=0;b.pause=.25+Math.random()*.5}}
  }else{
-  // no target: investigate sounds/last sighting, otherwise patrol
-  if(b.stance!='stand'&&Math.random()<dt*.8)b.stance='stand';
-  let goal=b.goal;if(b.heard){goal=b.heard}else if(b.lastSeen&&b.alert>0)goal=b.lastSeen;b.alert-=dt;
-  const dx=goal.x-b.pos.x,dz=goal.z-b.pos.z,dist=Math.hypot(dx,dz);
-  if(b.heard&&b.alert>2){const wy=Math.atan2(-dx,-dz);b.yaw+=angWrap(wy-b.yaw)*Math.min(1,dt*6);}
-  if(dist<2.5){if(b.heard){b.heard=null}else if(b.lastSeen){b.lastSeen=null}else b.goal.copy(spawnPoint())}
-  else{const wy=Math.atan2(-dx,-dz)+Math.sin(performance.now()/700+b.skill*9)*.35;b.yaw+=angWrap(wy-b.yaw)*Math.min(1,dt*4);mz=-1;sprint=b.alert>0&&dist>15}
-  b.pitch*=.9;if(b.ammo<12&&b.reloading<=0)reload(b)}
- const prog=moveBody(b,mx,mz,sprint,dt);
- if((mx||mz)&&prog<.25){b.stuck+=dt;if(b.stuck>.4)jump(b);if(b.stuck>1.4){b.stuck=0;b.strafe*=-1;if(!b.target)b.goal.copy(spawnPoint())}}else b.stuck=0;
+  b.pitch*=.9;b.peeking=false;if(b.ammo<18&&b.reloading<=0)reload(b);
+  if(b.hurtT>0){ // under fire from someone unseen: break line of sight
+   if(!b.cover&&b.threat){const s=findCover(b,b.threat,15,false);if(s){b.cover=s;setDest(b,s)}}
+   dir=follow(b,dt);sprint=!!dir;if(!dir)stance='crouch'}
+  else{b.cover=null;
+   if(b.dest){dir=follow(b,dt);sprint=!holding&&(!b.heard||urgent);if(holding||(b.heard&&!urgent&&b.heard.distanceTo(b.pos)<20)){sprint=false;stance='crouch'}
+    if(!dir)b.wait=holding?rand(4,8):urgent?0:rand(1,3.5)}
+   else{b.wait-=dt;stance='crouch';
+    if(holding){
+     // sit tight and watch the doorways; if someone else is inside, go and clear them out
+     if(rival&&zone.contestT>3){const s={x:rival.pos.x+rand(-3,3),z:rival.pos.z+rand(-3,3)};setDest(b,isFree(s.x,s.z)?s:rival.pos)}
+     else if(b.wait<=0)setDest(b,centerSpot(b))}
+    else{
+     // hang back and let a firefight in the center thin itself out before moving in
+     if(zone.count>1&&Math.hypot(b.pos.x,b.pos.z)<32&&b.overwatch>0&&!urgent){b.overwatch-=dt}
+     else if(b.wait<=0||urgent){const s=Math.hypot(b.pos.x,b.pos.z)>16&&!urgent?nextHop(b,b.threat):null;setDest(b,s||centerSpot(b));b.overwatch=rand(2,9)}}}
+   // where to look: threats and noises first, otherwise sweep while paused, face forward while running
+   if(!sprint||b.heard){b.watchT-=dt;if(b.watchT<=0){b.watchT=rand(.7,1.6);b.watch=rand(-1.4,1.4)}
+    const focus=b.heard||b.threat;turnTo(b,focus?yawTo(b,focus)+b.watch*.25:(holding?b.watch*2.2:yawTo(b,{x:0,z:0})+b.watch),dt,4)}}
+  if(sprint&&dir&&!b.heard)turnTo(b,Math.atan2(-dir.x,-dir.z),dt,7)}
+ b.stance=stance=='stand'||!dir?stance:'crouch';
+ let mx=0,mz=0;if(dir){const sn=Math.sin(b.yaw),cs=Math.cos(b.yaw);mx=dir.x*cs-dir.z*sn;mz=dir.x*sn+dir.z*cs}
+ const prog=moveBody(b,mx,mz,sprint&&mz<-.5,dt);
+ if(dir&&prog<.25){b.stuck+=dt;if(b.stuck>.4)jump(b);if(b.stuck>1.4){b.stuck=0;b.dest=null;b.cover=null}}else b.stuck=0;
 }
 function posePlayer(dt){const b=P,k=Math.min(1,dt*8);b.crouch+=((b.stance=='crouch')-b.crouch)*k;b.prone+=((b.stance=='prone')-b.prone)*k;b.sup+=((b.supine&&b.stance=='prone'?1:0)-b.sup)*Math.min(1,dt*7);
  b.g.position.copy(b.pos);b.g.rotation.y=b.yaw+angWrap(b.bodyYaw-b.yaw)*b.prone;

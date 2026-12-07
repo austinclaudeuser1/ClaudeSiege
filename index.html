@@ -14,7 +14,7 @@ canvas{display:block}
 #tr{top:calc(10px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));text-align:right}
 #ammo{bottom:calc(16px + env(safe-area-inset-bottom,0px));left:max(16px,env(safe-area-inset-left,0px));font-size:30px}
 #ammo small{font-size:14px;color:var(--dim);display:block}
-#hpw{pointer-events:none;position:fixed;top:calc(100px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));width:170px;height:10px;background:#0007;border-radius:3px;overflow:hidden}
+#hpw{pointer-events:none;position:fixed;top:calc(112px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));width:170px;height:10px;background:#0007;border-radius:3px;overflow:hidden}
 #hpb{height:100%;width:100%;background:var(--ok)}
 #cross{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none}
 #cross i{position:absolute;background:var(--fg);box-shadow:0 0 2px #000}
@@ -48,13 +48,15 @@ canvas{display:block}
 <div id="cross"><i></i><i></i><i></i><i></i></div><div id="jb"></div><div id="jk"></div><div id="vig"></div>
 <div class="b" id="bf">FIRE</div><div class="b" id="br">RELOAD</div><div class="b" id="bc">STAND</div><div class="b" id="bj">JUMP</div>
 <div id="msg"><h1>CG SEIGE</h1>
-<p>Free-for-all on an outdoor field. Eight fighters, everyone against everyone. Use the containers, barriers and sandbags as cover. First to 25 kills wins.</p>
-<p>Desktop: WASD move, Shift sprint, Space jump, mouse aim, click fire, R reload. Hold C to crouch, keep holding to go prone, press again to stand.<br>Phone: left thumb moves, right thumb looks.</p>
+<p>Free-for-all on an outdoor field. Eight fighters, everyone against everyone. Hold the walled center alone to bank time. First to 100 seconds wins. If two or more are inside, nobody scores. Move cover to cover.</p>
+<p>Desktop: WASD move, Shift sprint, Space jump, mouse aim, click fire, R reload. Press C to crouch, again to go prone, again to stand.<br>Phone: left thumb moves, right thumb looks.</p>
 <button id="go">Deploy</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="js/config.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/map.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/zone.js"></script>
 <script src="js/entities.js"></script>
 <script src="js/input.js"></script>
 <script src="js/combat.js"></script>

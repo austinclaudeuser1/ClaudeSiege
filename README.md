@@ -8,13 +8,15 @@ Read only the file you need. Every file starts with a one-line comment saying wh
 | File | What's in it |
 |---|---|
 | `index.html` | HUD markup, CSS, script load order |
-| `js/config.js` | `CFG` tunables (bots, kill goal, damage, fire rate, speeds, stance heights) |
+| `js/config.js` | `CFG` tunables (bots, hold goal, center zone size, damage, fire rate, speeds, stance heights) |
 | `js/scene.js` | renderer, sky shader, lights, textures, materials |
 | `js/map.js` | level layout + collision (`collide`, `groundAt`) |
+| `js/nav.js` | bot pathfinding grid, cover spots, line-of-sight test |
+| `js/zone.js` | center zone: marker, scoring, HUD status |
 | `js/entities.js` | soldier/rifle models, entity objects, effects, spawning |
 | `js/input.js` | keyboard/mouse/touch, crouch→prone button |
 | `js/combat.js` | shared movement physics, shooting, damage, match end |
-| `js/bots.js` | bot vision, detection, reaction, aim, stance, posing |
+| `js/bots.js` | bot vision, detection, aim, tactics (cover hops, peeking, holding the center), posing |
 | `js/main.js` | frame loop, camera, leaderboard/HUD |
 
 Scripts are classic (non-module) and share globals; they load in the order listed in `index.html`, so keep that order.

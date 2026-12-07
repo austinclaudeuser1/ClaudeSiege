@@ -22,21 +22,21 @@ function shoot(e,origin,dir,spread){e.cd=60/CFG.rpm;e.ammo--;e.recoil=Math.min(e
  const end=h?h.point:origin.clone().addScaledVector(dir,200);const g=e.isPlayer?gun:e.gun;
  tracer(g.userData.muzzle.getWorldPosition(new THREE.Vector3()),end,e.isPlayer?0xffe08a:0xffb36b);g.userData.flash.visible=true;g.userData.flash.rotation.z=Math.random()*6;setTimeout(()=>g.userData.flash.visible=false,45);
  // gunfire is heard by nearby bots
- for(const b of BOTS)if(b!==e&&b.alive&&b.pos.distanceTo(e.pos)<55&&!b.target){b.heard=e.pos.clone().add(new THREE.Vector3((Math.random()-.5)*6,0,(Math.random()-.5)*6));b.alert=4}
+ for(const b of BOTS)if(b!==e&&b.alive&&b.pos.distanceTo(e.pos)<55&&!b.target){b.heard=e.pos.clone().add(new THREE.Vector3((Math.random()-.5)*6,0,(Math.random()-.5)*6));b.alert=3}
  if(h){const v=h.object.userData.ent;
   if(v){const head=h.object.userData.hit=='h';damage(v,head?CFG.headDmg:h.object.userData.hit=='b'?CFG.bodyDmg:CFG.limbDmg,e,head);puff(h.point,0x9b1c1c,8);if(e.isPlayer){$('cross').classList.add('hit');setTimeout(()=>$('cross').classList.remove('hit'),120)}}
   else puff(h.point,h.object==ground?0x7a6a4a:0xbbbbbb,5,.05)}
  if(e.ammo<=0)reload(e)}
 function damage(v,n,from,head){if(!v.alive)return;v.hp-=n;v.regen=5;
- if(!v.isPlayer){v.det.set(from,Math.max(v.det.get(from)||0,.8));v.heard=from.pos.clone();v.alert=5}
+ if(!v.isPlayer){v.det.set(from,Math.max(v.det.get(from)||0,.8));botHurt(v,from)}
  else{$('vig').style.opacity=.9;setTimeout(()=>$('vig').style.opacity=Math.max(0,(60-P.hp)/80),160)}
- if(v.hp<=0){v.alive=false;v.deaths++;from.kills++;v.respawnT=4;feed(`${from.name} ${head?'⌖ ':''}killed ${v.name}`,from.isPlayer||v.isPlayer);
+ if(v.hp<=0){v.alive=false;v.deaths++;from.kills++;v.respawnT=8;feed(`${from.name} ${head?'⌖ ':''}killed ${v.name}`,from.isPlayer||v.isPlayer);
   if(v.g){v.rig.rotation.x=Math.PI/2;v.rig.position.y=.15}
-  if(v.isPlayer){document.exitPointerLock?.();fire=false;menu('YOU WERE KILLED',`Killed by ${from.name}. You have ${P.kills} kills.`,'Respawn',()=>{spawn(P);go()})}
-  if(from.kills>=CFG.killGoal)endMatch(from)}}
+  if(v.isPlayer){document.exitPointerLock?.();fire=false;menu('YOU WERE KILLED',`Killed by ${from.name}. You have held the center for ${Math.floor(P.holdT)}s.`,'Respawn',()=>{spawn(P);go()})}}}
 let over=false;
-function endMatch(w){over=true;P.alive=false;document.exitPointerLock?.();fire=false;const rows=[...ALL].sort((a,b)=>b.kills-a.kills).map((e,i)=>`${i+1}. ${e.name} — ${e.kills} kills, ${e.deaths} deaths`).join('<br>');
- menu(w.isPlayer?'YOU WIN':`${w.name.toUpperCase()} WINS`,rows,'Play again',()=>{over=false;ALL.forEach(e=>{e.kills=e.deaths=0;e.alive=false});ALL.forEach(spawn);go()})}
+const byHold=(a,b)=>b.holdT-a.holdT||b.kills-a.kills||a.deaths-b.deaths;
+function endMatch(w){over=true;P.alive=false;document.exitPointerLock?.();fire=false;const rows=[...ALL].sort(byHold).map((e,i)=>`${i+1}. ${e.name} — ${Math.floor(e.holdT)}s, ${e.kills} kills, ${e.deaths} deaths`).join('<br>');
+ menu(w.isPlayer?'YOU WIN':`${w.name.toUpperCase()} WINS`,rows,'Play again',()=>{over=false;ALL.forEach(e=>{e.kills=e.deaths=e.holdT=0;e.alive=false});ALL.forEach(spawn);go()})}
 function menu(h,p,b,cb){const m=$('msg');m.hidden=false;m.innerHTML=`<h1>${h}</h1><p>${p}</p><button id="go">${b}</button>`;$('go').onclick=cb}
 function go(){$('msg').hidden=true;$('vig').style.opacity=0;if(!touch)R.domElement.requestPointerLock?.()}
 $('go').onclick=()=>{ALL.forEach(spawn);go()};
