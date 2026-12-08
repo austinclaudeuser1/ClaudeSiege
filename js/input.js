@@ -16,7 +16,7 @@ addEventListener('keyup',e=>{K[e.code]=0;if(e.code=='KeyC'||e.code=='ControlLeft
 R.domElement.addEventListener('mousedown',e=>{if(touch)return;if(!locked&&P.alive)R.domElement.requestPointerLock?.();else if(e.button==2)aiming=true;else if(e.button==0)fire=true});
 addEventListener('mouseup',e=>{if(e.button==2)aiming=false;else if(e.button==0)fire=false});addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement==R.domElement);
-const lookBy=(dx,dy,s)=>{s*=SET.sens/(typeof zoom=='number'?zoom:1);P.yaw-=dx*s;P.pitch=Math.max(-1.45,Math.min(1.45,P.pitch-dy*s))};
+const lookBy=(dx,dy,s)=>{s*=SET.sens*(aiming?SET.ads:1)/(typeof zoom=='number'?zoom:1);P.yaw-=dx*s;P.pitch=Math.max(-1.45,Math.min(1.45,P.pitch-dy*s))};
 addEventListener('mousemove',e=>{if(locked)lookBy(e.movementX,e.movementY,.0021)});
 const joy={id:null,x:0,y:0,dx:0,dy:0};
 function jShow(on){const b=$('jb'),k=$('jk');b.style.display=k.style.display=on?'block':'none';if(on){b.style.left=joy.x+'px';b.style.top=joy.y+'px';const l=Math.hypot(joy.dx,joy.dy)||1,c=Math.min(1,l);k.style.left=joy.x+joy.dx/l*c*55+'px';k.style.top=joy.y+joy.dy/l*c*55+'px'}}

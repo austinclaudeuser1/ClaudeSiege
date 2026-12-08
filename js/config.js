@@ -9,7 +9,7 @@ const $=id=>document.getElementById(id);
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 // Default phone controls. x,y = button centre measured left of the right margin and up from the bottom margin, s = size.
 // Units are --u (about 1% of screen height). Bump "version" after changing these so saved custom layouts reset.
-const CONTROLS={version:2,sens:1.5,buttons:{
+const CONTROLS={version:2,sens:1.5,ads:1,buttons:{
  bf:{x:45.5,y:46,s:30},   // fire
  br:{x:64,y:21,s:22},     // reload
  ba:{x:20,y:66,s:20},     // aim
