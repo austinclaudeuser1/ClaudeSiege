@@ -1,10 +1,10 @@
-// ragdoll.js: Bullet reactions: sprung joints, aim knock, stumble, knockdown, death ragdoll.
+// ragdoll.js: Bullet reactions: sprung joints, aim knock, knockdown, death ragdoll.
 // All angles are offsets added on top of the normal pose.
-const STUMBLE=1,FALL=.65;
-// mid-stumble or mid-fall: can't shoot
-const reeling=e=>e.fallT>0||e.stumbleT>0;
+const FALL=.65;
+// mid-fall: can't shoot
+const reeling=e=>e.fallT>0;
 const JOINTS=['tipX','tipZ','neckX','neckZ','lean','roll','twist','shL','shR','elL','elR','hipL','hipR','knL','knR'];
-function resetBody(e){revive(e);e.j={};for(const n of JOINTS)e.j[n]={x:0,v:0,to:0};Object.assign(e,{fallT:0,down:false,stumbleT:0,stumbleS:1,invT:0,kickY:0,kickP:0,dead:null})}
+function resetBody(e){revive(e);e.j={};for(const n of JOINTS)e.j[n]={x:0,v:0,to:0};Object.assign(e,{fallT:0,down:false,invT:0,kickY:0,kickP:0,dead:null})}
 const kick=(e,n,v)=>e.j[n].v+=v;
 // h: {part:'h'|'b'|'a'|'l', side:'L'|'R', dir: world bullet direction, power}
 function hitReact(e,h){
@@ -15,33 +15,29 @@ function hitReact(e,h){
  else if(h.part=='b'){kick(e,'lean',8*d.z*p);kick(e,'roll',-5*d.x*p);kick(e,'neckX',-5*d.z*p);kick(e,'shL',4*p);kick(e,'shR',4*p);e.kickP+=1.1*d.z*p}
  else if(h.part=='a'){kick(e,'twist',-11*s*d.z*p);kick(e,'sh'+S_,-13*d.z*p);kick(e,'el'+S_,10*p);kick(e,'roll',-3*d.x*p);e.kickY+=-4*s*d.z*p;e.kickP+=1.2*p}
  else{kick(e,'hip'+S_,-12*d.z*p);kick(e,'kn'+S_,-14*p);kick(e,'roll',-3*s*p);kick(e,'lean',-4*p);e.kickP-=.8*p}}
-// leg shot: a healthy fighter only stumbles; a wounded one goes down on their back, then hip-heists onto their stomach
-function legHit(e,hpBefore,side){if(e.stance=='prone')return;
- if(hpBefore>90){e.stumbleT=STUMBLE;e.stumbleS=side=='L'?-1:1;return}
- e.stance='prone';e.supine=true;e.slideT=0;e.flipT=0;e.fallT=FALL;e.stumbleT=0;e.vy=Math.min(e.vy,0);e.bodyYaw=e.yaw+Math.PI;
+// leg shot: always knocks you down on your back, then hip-heists onto their stomach
+function legHit(e){if(e.stance=='prone')return;
+ e.stance='prone';e.supine=true;e.slideT=0;e.flipT=0;e.fallT=FALL;e.vy=Math.min(e.vy,0);e.bodyYaw=e.yaw+Math.PI;
  e.down=true;if(!e.isPlayer)e.lowT=FALL+Math.random()*1.4}
 // advance springs and the aim knock
 function bodyStep(e,dt){
  for(const n of JOINTS){const j=e.j[n];j.v+=((j.to-j.x)*55-j.v*7)*dt;j.x=Math.max(-2,Math.min(2,j.x+j.v*dt))}
  e.yaw+=e.kickY*dt;e.pitch=Math.max(-1.45,Math.min(1.45,e.pitch+e.kickP*dt));const f=Math.exp(-10*dt);e.kickY*=f;e.kickP*=f;
- if(e.down&&e.fallT<=0&&e.flipT<=0)e.down=false;
- e.stumbleT=Math.max(0,e.stumbleT-dt)}
+ if(e.down&&e.fallT<=0&&e.flipT<=0)e.down=false;}
 function applyJoints(e){const j=e.j,cl=(v,m)=>Math.max(-m,Math.min(m,v));
- // stumble: knees give out, body folds over and lurches toward the hurt leg, arms flail
- const t=e.stumbleT/STUMBLE,st=t>0?Math.sin(Math.PI*Math.min(1,(1-t)*1.6)/2)*Math.min(1,t*2.5):0,wob=Math.sin((1-t)*14)*st,s=e.stumbleS;
  const fl=e.fallT>0?Math.sin(Math.PI*(1-e.fallT/FALL)):0;
- e.up.rotation.set(cl(j.lean.x,.8)-.9*st,cl(j.twist.x,1.2)+.3*wob,cl(j.roll.x,.6)-.45*s*st);e.neck.rotation.set(cl(j.neckX.x,1.3)+.4*st+.5*fl,0,cl(j.neckZ.x,1));
- ['L','R'].forEach((n,i)=>{const a=e.arms[i],hurt=(i?1:-1)==s?1:.5;a.sh.rotation.set(a.rx+j['sh'+n].x+1.3*fl+.7*wob*(i?1:-1)+.5*st,a.ry+(i?-1:1)*.8*fl,0);a.el.rotation.x=j['el'+n].x+.6*fl;
-  e.legs[i].rotation.x+=j['hip'+n].x+.9*st*hurt+fl*(i?1.2:.7);e.knees[i].rotation.x=Math.min(0,j['kn'+n].x)-1.7*st*hurt-fl*.8});
- {e.rig.rotation.x+=cl(j.tipX.x,.45)*(1-e.prone);e.rig.rotation.z+=(cl(j.tipZ.x,.45)-.3*s*st)*(1-e.prone);e.rig.position.y-=.22*st}
- e.gun.rotation.set((j.shL.x+j.shR.x)*.4+.8*fl-.5*st,(j.elR.x-j.elL.x)*.3,.4*wob)}
-// where the gun really points compared to where you're aiming: wobble, walk bob, hit flinch, stumble and fall.
+ e.up.rotation.set(cl(j.lean.x,.8),cl(j.twist.x,1.2),cl(j.roll.x,.6));e.neck.rotation.set(cl(j.neckX.x,1.3)+.5*fl,0,cl(j.neckZ.x,1));
+ ['L','R'].forEach((n,i)=>{const a=e.arms[i];a.sh.rotation.set(a.rx+j['sh'+n].x+1.3*fl,a.ry+(i?-1:1)*.8*fl,0);a.el.rotation.x=j['el'+n].x+.6*fl;
+  e.legs[i].rotation.x+=j['hip'+n].x+fl*(i?1.2:.7);e.knees[i].rotation.x=Math.min(0,j['kn'+n].x)-fl*.8});
+ e.rig.rotation.x+=cl(j.tipX.x,.45)*(1-e.prone);e.rig.rotation.z+=cl(j.tipZ.x,.45)*(1-e.prone);
+ e.gun.rotation.set((j.shL.x+j.shR.x)*.4+.8*fl,(j.elR.x-j.elL.x)*.3,0)}
+// where the gun really points compared to where you're aiming: wobble, walk bob, hit flinch and fall.
 // The player's view and the bots' bullets both use this. ads: 0 = hip, 1 = sighted. t: seconds.
 function sway(e,t,ads){const mv=e.moving?1:0,sf=e.spr?1.8:1,stf=e.stance=='prone'?.35:e.stance=='crouch'?.65:1,hurt=1+(1-Math.max(0,e.hp)/100)*1.5,wa=stf*hurt*(mv?(e.spr?.011:.006):.0028)*CFG.wobble*(1+(CFG.adsWobble-1)*ads);
  const wy=(Math.sin(t*1.3)+Math.sin(t*2.9+1.7)*.6)*wa,wp=(Math.sin(t*1.1+.5)+Math.sin(t*3.3)*.5)*wa*.8+Math.sin(e.bob)*.007*mv*sf*stf;
  if(!e.j)return{pitch:wp,yaw:wy,wy}; // not spawned yet
- const j=e.j,st=e.stumbleT>0?Math.sin(Math.PI*e.stumbleT/STUMBLE):0,fq=e.fallT>0?Math.sin(Math.PI*(1-e.fallT/FALL)):0;
- return{pitch:wp+(j.neckX.x+j.lean.x+j.tipX.x)*.35-st*.35+fq*.9,yaw:wy+j.twist.x*.25,wy}}
+ const j=e.j,fq=e.fallT>0?Math.sin(Math.PI*(1-e.fallT/FALL)):0;
+ return{pitch:wp+(j.neckX.x+j.lean.x+j.tipX.x)*.35+fq*.9,yaw:wy+j.twist.x*.25,wy}}
 // knocked over backwards: topple from the feet, speeding up, until flat on your back
 function fallPose(e){if(!(e.fallT>0))return;const q=1-e.fallT/FALL,p=q*q;e.prone=e.sup=p;
  e.g.rotation.y=e.yaw;e.rig.rotation.set(Math.PI/2*p,0,0);e.rig.position.set(0,.22*p+.35*Math.sin(Math.PI*q),-.9*p);
@@ -75,7 +71,10 @@ function die(e,h){
  // the rifle slips out of their hands
  setGun(e.gun,e.wpn);S.attach(e.gun);
  e.dead={t:0,acc:0,pts:body,saved,gunV:V3(h.dir.x+(Math.random()-.5),1,h.dir.z+(Math.random()-.5)),gunSide:Math.random()<.5?1:-1};
- e.fallT=e.stumbleT=e.kickY=e.kickP=0}
+ e.fallT=e.kickY=e.kickP=0}
+// shooting a body: whatever is near the bullet gets jolted, and the physics wakes back up
+function shootCorpse(e,point,h){const D=e.dead;D.t=0;
+ for(const a of D.pts){const near=1-a.p.distanceTo(point)/.6;if(near>0){a.v.x+=h.dir.x*5*near*h.power;a.v.z+=h.dir.z*5*near*h.power;a.v.y+=4*near*h.power}}}
 // put the model back together for respawn
 function revive(e){const D=e.dead;if(!D)return;e.aim.add(e.gun);for(const{o,p,q,s}of D.saved){o.position.copy(p);o.quaternion.copy(q);o.scale.copy(s)}e.dead=null}
 function ragStep(body,dt){const drag=Math.exp(-.8*dt),d=V3();

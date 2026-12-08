@@ -10,7 +10,7 @@ function deathCam(dt){const D=P.dead,q=P.neck.getWorldQuaternion(new THREE.Quate
 function update(dt,t){
  sky.material.uniforms.t.value=t;
  for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t-=dt;if(f.v){f.v.y-=9*dt;f.o.position.addScaledVector(f.v,dt);f.o.material.opacity=f.t*2}else f.o.material.opacity=f.t/f.max*.85;if(f.t<=0){S.remove(f.o);f.o.geometry.dispose();fx.splice(i,1)}}
- hitList=ALL.filter(e=>e.alive).flatMap(e=>e.parts);
+ hitList=ALL.filter(e=>e.alive||(e.dead&&e.g.visible)).flatMap(e=>e.parts); // bodies can be shot too
  // player
  $('bc').textContent=P.stance=='prone'?'STAND':P.stance=='crouch'?'LAY':'CROUCH';$('bc').classList.toggle('on',P.stance!='stand');$('bj').textContent=P.stance=='stand'?'JUMP':'STAND';
  // lying on your stomach: body turns to follow your look
@@ -37,9 +37,8 @@ function update(dt,t){
  const hy=P.pos.y+P.eye;gun.visible=!P.dead;while(ho>.05&&!los(P.pos.x,hy,P.pos.z,P.pos.x-Math.sin(P.bodyYaw)*(ho+.2),hy,P.pos.z-Math.cos(P.bodyYaw)*(ho+.2)))ho-=.1;
  cam.position.set(P.pos.x-Math.sin(P.bodyYaw)*ho-Math.sin(P.yaw)*fw,hy+arch*.35+Math.sin(P.bob)*.04,P.pos.z-Math.cos(P.bodyYaw)*ho-Math.cos(P.yaw)*fw);const mv=P.moving?1:0,sf=P.spr?1.8:1,stf=P.stance=='prone'?.35:P.stance=='crouch'?.65:1,sw=sway(P,t,ads);
  const jx=n=>P.j?P.j[n].x:0; // hits throw the view around
- const stk=P.stumbleT>0&&!P.dead?P.stumbleT/STUMBLE:0,st=Math.sin(Math.PI*stk),fq=P.fallT>0&&!P.dead?Math.sin(Math.PI*(1-P.fallT/FALL)):0; // fall and stumble also tilt the view
- cam.position.y-=st*.45;
- cam.rotation.set(P.pitch+sw.pitch,P.yaw+sw.yaw,Math.sin(P.bob*.5)*.014*mv*sf*stf+sw.wy*.4+arch*.18+(jx('roll')+jx('neckZ')+jx('tipZ'))*.35-st*.3*(P.stumbleS||1)+Math.sin(stk*14)*st*.1+fq*.25,'YXZ');
+ const fq=P.fallT>0&&!P.dead?Math.sin(Math.PI*(1-P.fallT/FALL)):0; // falling also tilts the view
+ cam.rotation.set(P.pitch+sw.pitch,P.yaw+sw.yaw,Math.sin(P.bob*.5)*.014*mv*sf*stf+sw.wy*.4+arch*.18+(jx('roll')+jx('neckZ')+jx('tipZ'))*.35+fq*.25,'YXZ');
  if(P.dead)deathCam(dt);sky.position.copy(cam.position);
  const rl=P.reloading>0?Math.sin((1-P.reloading/gunOf(P).reload)*Math.PI):P.swapT>0?Math.sin(P.swapT/CFG.swapTime*Math.PI):0;
  gun.userData.stock.visible=ads<.4;const bw=1-ads*.9,gx=GUNPOS.x+(ADSPOS.x-GUNPOS.x)*ads,gy=GUNPOS.y+(ADSPOS.y-GUNPOS.y)*ads,gz=GUNPOS.z+(ADSPOS.z-GUNPOS.z)*ads;

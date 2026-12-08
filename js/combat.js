@@ -17,7 +17,7 @@ const woundSlow=e=>e.hp>=100?1:.5+.35*Math.max(0,e.hp)/100;
 function moveBody(e,mx,mz,sprint,dt){
  if(e.fallT>0){mx=mz=0;e.fallT-=dt;e.eye=Math.max(CFG.eye.prone,e.eye-dt*(CFG.eye.stand-CFG.eye.prone)/FALL);if(e.fallT<=0){e.flipT=CFG.flipTime;e.flipFrom=e.bodyYaw}}
  if(e.flipT>0){mx=mz=0;flipStep(e,dt)}const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}
- let sp=(sprint&&e.stance=='stand'?CFG.speed.sprint:CFG.speed[e.stance])*woundSlow(e)*(e.stumbleT>0?.35:1)*dt;const sn=Math.sin(e.yaw),cs=Math.cos(e.yaw);
+ let sp=(sprint&&e.stance=='stand'?CFG.speed.sprint:CFG.speed[e.stance])*woundSlow(e)*dt;const sn=Math.sin(e.yaw),cs=Math.cos(e.yaw);
  const ox=e.pos.x,oz=e.pos.z;
  if(e.slideT>0){sp=CFG.slideSpeed*(e.slideT/CFG.slideTime)*woundSlow(e)*dt;e.slideT-=dt;e.pos.x+=e.slideDir.x*sp;e.pos.z+=e.slideDir.y*sp;
   if(e.slideT<=CFG.rollEarly&&e.slideT+dt>CFG.rollEarly){e.flipT=CFG.flipTime;e.flipFrom=e.bodyYaw}}
@@ -39,12 +39,20 @@ function shoot(e,origin,dir,spread){e.cd=60/gunOf(e).rpm;e.ammo--;e.recoil=Math.
  // gunfire is heard by nearby bots
  for(const b of BOTS)if(b!==e&&b.alive&&b.pos.distanceTo(e.pos)<55&&!b.target){b.heard=e.pos.clone().add(new THREE.Vector3((Math.random()-.5)*6,0,(Math.random()-.5)*6));b.alert=3}
  if(h){const v=h.object.userData.ent;
-  if(v){const head=h.object.userData.hit=='h';const u=h.object.userData;damage(v,head?gunOf(e).head:u.hit=='b'?gunOf(e).body:gunOf(e).limb,e,{part:u.hit,side:u.side,dir,power:e.wpn=='pistol'?.7:1})!==false&&puff(h.point,0x9b1c1c,8)}
+  if(v){const u=h.object.userData,info={part:u.hit,side:u.side,dir,power:e.wpn=='pistol'?.7:1};
+   if(v.dead){shootCorpse(v,h.point,info);puff(h.point,0x9b1c1c,8)}
+   else damage(v,hitDamage(v,h,gunOf(e),dir),e,info)!==false&&puff(h.point,0x9b1c1c,8)}
   else puff(h.point,h.object==ground?0x7a6a4a:0xbbbbbb,5,.05)}
  dryCheck(e)}
+// how much a bullet takes off, by where it landed and which way it was travelling
+function hitDamage(v,h,w,dir){const{hit,side}=h.object.userData;
+ if(hit=='h')return w.head;if(hit=='b')return w.body;
+ if(hit=='a'){const d=dir.clone().applyQuaternion(v.up.getWorldQuaternion(new THREE.Quaternion()).invert());return Math.abs(d.x)>Math.abs(d.z)?CFG.limb.armSide:CFG.limb.arm}
+ // legs split at the knee, and the knee itself counts as upper
+ return v.knees[side=='L'?0:1].worldToLocal(h.point.clone()).y>=-.1||h.object.parent!==v.knees[side=='L'?0:1]?w.body:CFG.limb.shin}
 function damage(v,n,from,h){if(!v.alive||v.invT>0)return false;v.invT=CFG.hitGrace; // split second of safety to react
- const before=v.hp;v.hp-=n;v.regen=5;
- hitReact(v,h);if(v.hp>0&&h.part=='l')legHit(v,before,h.side);
+ v.hp-=n;v.regen=5;
+ hitReact(v,h);if(v.hp>0&&h.part=='l')legHit(v);
  if(!v.isPlayer){v.det.set(from,Math.max(v.det.get(from)||0,.8));botHurt(v,from)}
  else{$('vig').style.opacity=.9;setTimeout(()=>$('vig').style.opacity=Math.max(0,(60-P.hp)/80),160)}
  if(v.hp<=0){v.alive=false;v.deaths++;from.kills++;v.respawnT=8;die(v,h);
