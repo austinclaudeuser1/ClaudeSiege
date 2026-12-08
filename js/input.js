@@ -30,5 +30,5 @@ function tbtn(id,down,up,aim){const el=$(id);let tid=null,lx=0,ly=0;
  el.addEventListener('touchmove',e=>{if(!aim)return;for(const t of e.changedTouches)if(t.identifier==tid){lookBy(t.clientX-lx,t.clientY-ly,.0055);lx=t.clientX;ly=t.clientY}e.preventDefault()},{passive:false});
  const u=()=>{el.classList.remove('on');up&&up()};el.addEventListener('touchend',u);el.addEventListener('touchcancel',u)}
 tbtn('bf',()=>fire=true,()=>fire=false,true);tbtn('br',()=>reload(P),null,true);tbtn('bc',stancePress,stanceRelease);tbtn('bj',jumpOrStand);
-// AIM is tap on / tap off; you can drag from FIRE, AIM or RELOAD to keep looking around
-tbtn('ba',()=>aiming=!aiming,null,true);tbtn('bsw',()=>swapWeapon(P));tbtn('w2',()=>swapWeapon(P));
+// tap the other weapon box to swap to it. AIM is tap on / tap off; you can drag from FIRE, AIM or RELOAD to keep looking around
+tbtn('ba',()=>aiming=!aiming,null,true);tbtn('w2',()=>swapWeapon(P));
