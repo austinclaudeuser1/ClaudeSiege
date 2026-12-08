@@ -19,7 +19,7 @@ function update(dt,t){
   const spr=(K.ShiftLeft||(touch&&joy.dy<-.95))&&mz<0&&!fire&&!aiming;moveBody(P,mx,mz,spr,dt);P.spr=spr&&P.moving&&P.stance=='stand';
   if(!fire)P.trigger=false;
   if(fire)dryCheck(P);
-  if(fire&&(gunOf(P).auto||!P.trigger)&&(P.flipT<=0||P.rolling)&&!reeling(P)&&P.swapT<=0&&P.cd<=0&&P.reloading<=0&&P.ammo>0){P.trigger=true;const o=cam.getWorldPosition(new THREE.Vector3()),d=new THREE.Vector3();cam.getWorldDirection(d);
+  if(fire&&(gunOf(P).auto||!P.trigger)&&P.flipT<=0&&!reeling(P)&&P.swapT<=0&&P.cd<=0&&P.reloading<=0&&P.ammo>0){P.trigger=true;const o=cam.getWorldPosition(new THREE.Vector3()),d=new THREE.Vector3();cam.getWorldDirection(d);
    shoot(P,o,d,((P.stance=='prone'?.004:P.stance=='crouch'?.008:.014)+(P.moving?.012:0))*(zoom>1.5?1:3.5)+P.recoil*.00045);P.pitch+=.0036;P.yaw+=(Math.random()-.5)*.0018;gun.position.z=gun.position.z+.018;flashL.intensity=2.5;setTimeout(()=>flashL.intensity=0,45)}}
  // everyone: timers, regen, respawn
  for(const e of ALL){e.invT-=dt;e.cd-=dt;e.swapT-=dt;e.recoil=Math.max(0,e.recoil-dt*12);if(e.reloading>0){e.reloading-=dt;if(e.reloading<=0){e.ammo=gunOf(e).mag;e.mags--}}

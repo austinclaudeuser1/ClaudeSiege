@@ -4,7 +4,7 @@ const STUMBLE=1,FALL=.65;
 // mid-stumble or mid-fall: can't shoot
 const reeling=e=>e.fallT>0||e.stumbleT>0;
 const JOINTS=['tipX','tipZ','neckX','neckZ','lean','roll','twist','shL','shR','elL','elR','hipL','hipR','knL','knR'];
-function resetBody(e){e.j={};for(const n of JOINTS)e.j[n]={x:0,v:0,to:0};Object.assign(e,{fallT:0,down:false,rolling:false,stumbleT:0,stumbleS:1,invT:0,kickY:0,kickP:0,dead:null})}
+function resetBody(e){e.j={};for(const n of JOINTS)e.j[n]={x:0,v:0,to:0};Object.assign(e,{fallT:0,down:false,stumbleT:0,stumbleS:1,invT:0,kickY:0,kickP:0,dead:null})}
 const kick=(e,n,v)=>e.j[n].v+=v;
 // h: {part:'h'|'b'|'a'|'l', side:'L'|'R', dir: world bullet direction, power}
 function hitReact(e,h){
@@ -18,14 +18,13 @@ function hitReact(e,h){
 // leg shot: a healthy fighter only stumbles; a wounded one goes down on their back, then hip-heists onto their stomach
 function legHit(e,hpBefore,side){if(e.stance=='prone')return;
  if(hpBefore>90){e.stumbleT=STUMBLE;e.stumbleS=side=='L'?-1:1;return}
- e.stance='prone';e.supine=true;e.slideT=0;e.flipT=0;e.fallT=FALL;e.stumbleT=0;e.rolling=true;e.vy=Math.min(e.vy,0);e.bodyYaw=e.yaw+Math.PI;
+ e.stance='prone';e.supine=true;e.slideT=0;e.flipT=0;e.fallT=FALL;e.stumbleT=0;e.vy=Math.min(e.vy,0);e.bodyYaw=e.yaw+Math.PI;
  if(!e.isPlayer){e.down=true;e.lowT=FALL+Math.random()*1.4}}
 // advance springs and the aim knock
 function bodyStep(e,dt){
  const dead=!!e.dead,k=dead?14:55,c=dead?4:7;
  for(const n of JOINTS){const j=e.j[n];j.v+=((j.to-j.x)*k-j.v*(dead&&n.startsWith('neck')?8:c))*dt;j.x=Math.max(-2,Math.min(2,j.x+j.v*dt))}
  if(dead)return;
- if(e.fallT<=0&&e.flipT<=0)e.rolling=false;
  e.yaw+=e.kickY*dt;e.pitch=Math.max(-1.45,Math.min(1.45,e.pitch+e.kickP*dt));const f=Math.exp(-10*dt);e.kickY*=f;e.kickP*=f;
  e.stumbleT=Math.max(0,e.stumbleT-dt)}
 function applyJoints(e){const j=e.j,live=!e.dead,cl=(v,m)=>Math.max(-m,Math.min(m,v));

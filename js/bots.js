@@ -78,7 +78,7 @@ function botThink(b,dt){
   b.react-=dt;
   // full auto at the player's fire rate; like you, no shooting while sprinting
   if(sprint&&hd>12)turnTo(b,Math.atan2(-dir.x,-dir.z),dt,14);else sprint=false;
-  if(!sprint&&b.react<=0&&(b.flipT<=0||b.rolling)&&!reeling(b)&&b.reloading<=0&&b.swapT<=0&&b.cd<=0&&b.ammo>0&&Math.abs(angWrap(wantYaw-b.yaw))<.3&&clear(eye,c)){
+  if(!sprint&&b.react<=0&&b.flipT<=0&&!reeling(b)&&b.reloading<=0&&b.swapT<=0&&b.cd<=0&&b.ammo>0&&Math.abs(angWrap(wantYaw-b.yaw))<.3&&clear(eye,c)){
    const sw=sway(b,performance.now()/1000+b.skill*17,1),y=b.yaw+sw.yaw,p=b.pitch+sw.pitch,d=new THREE.Vector3(-Math.sin(y)*Math.cos(p),Math.sin(p),-Math.cos(y)*Math.cos(p));
    const spread=(b.stance=='prone'?.004:b.stance=='crouch'?.008:.014)+(b.moving?.012:0)+b.recoil*.00045+.015/b.skill;shoot(b,eye,d,spread);
    b.pitch+=.0036;b.yaw+=(Math.random()-.5)*.0018}
@@ -107,7 +107,7 @@ function botThink(b,dt){
   if(sprint&&dir)turnTo(b,Math.atan2(-dir.x,-dir.z),dt,14)}
  b.stance=dir?'stand':stance; // on the move they run upright; crouch and prone are for holding still
  // sliding, rolling over and the moment after: stay down
- b.lowT-=dt;if(b.down&&b.lowT<=0){b.down=b.rolling=false;b.fallT=b.flipT=0;b.supine=false} // get up, even mid hip-heist
+ b.lowT-=dt;if(b.down&&b.lowT<=0){b.down=false;b.fallT=b.flipT=0;b.supine=false} // get up, even mid hip-heist
  if(b.slideT>0||b.flipT>0||b.lowT>0){b.stance='prone';dir=null;sprint=false}
  // sometimes slide into cover at the end of a sprint
  if(sprint&&dir&&b.dest){const d=Math.hypot(b.dest.x-b.pos.x,b.dest.z-b.pos.z);if(d>4&&d<5.5&&b.path.length<2&&Math.random()<dt*8)botSlide(b)}
