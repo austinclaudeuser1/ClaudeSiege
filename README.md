@@ -15,6 +15,7 @@ Read only the file you need. Every file starts with a one-line comment saying wh
 | `js/zone.js` | center zone: marker, scoring, HUD status |
 | `js/entities.js` | soldier/rifle models, entity objects, effects, spawning |
 | `js/minimap.js` | round minimap: cover, center, recent gunfire |
+| `js/settings.js` | controls editor (button positions/sizes, look speed); defaults are `CONTROLS` in config.js |
 | `js/input.js` | keyboard/mouse/touch, crouch→prone button |
 | `js/combat.js` | shared movement physics, shooting, damage, match end |
 | `js/bots.js` | bot vision, detection, aim, tactics (cover hops, peeking, holding the center), posing |

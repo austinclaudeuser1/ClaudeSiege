@@ -52,5 +52,5 @@ function updateHud(){
  $('status').innerHTML=zoneText();
  $('ammo').innerHTML=(P.reloading>0?'<b class="warn">RELOADING</b>':`<b${P.ammo?'':' class="warn"'}>${P.ammo}<i>/${gunOf(P).mag}</i></b>`)+`<small>${P.mags} MAG${P.mags==1?'':'S'} LEFT</small>`;
  if(hudWpn!=P.wpn){hudWpn=P.wpn;$('w1').innerHTML=ICON[P.wpn];$('w2').innerHTML=ICON[P.other.wpn]}}
-let last=performance.now();function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt,now/1000);R.render(S,cam);requestAnimationFrame(loop)}
+let last=performance.now();function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!editing)update(dt,now/1000);R.render(S,cam);requestAnimationFrame(loop)}
 P.pos.set(0,0,-H+8);requestAnimationFrame(loop);
