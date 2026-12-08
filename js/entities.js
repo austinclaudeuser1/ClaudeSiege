@@ -14,15 +14,20 @@ function setGun(g,w){const p=w=='pistol';g.userData.long.visible=!p;g.userData.s
 function makeSoldier(ent,i){
  const uni=new THREE.MeshLambertMaterial({color:CAMO[i%8]}),band=new THREE.MeshLambertMaterial({color:BAND[i%8]}),helm=new THREE.MeshLambertMaterial({color:CAMO[(i+3)%8]});
  const g=new THREE.Group(),rig=new THREE.Group();g.add(rig);S.add(g);
- const mk=(w,h,d,m,x,y,z,parent,hit)=>{const p=new THREE.Mesh(box(w,h,d),m);p.position.set(x,y,z);p.castShadow=true;parent.add(p);if(hit){p.userData={hit,ent};ent.parts.push(p)}return p};
- const legs=[-.13,.13].map(x=>{const l=new THREE.Group();l.position.set(x,.85,0);rig.add(l);mk(.2,.75,.24,uni,0,-.38,0,l,'l');mk(.22,.12,.3,boot,0,-.8,-.03,l,'l');return l});
+ const mk=(w,h,d,m,x,y,z,parent,hit,side)=>{const p=new THREE.Mesh(box(w,h,d),m);p.position.set(x,y,z);p.castShadow=true;parent.add(p);if(hit){p.userData={hit,side,ent};ent.parts.push(p)}return p};
+ const knees=[];const legs=[-.13,.13].map((x,i)=>{const s=i?'R':'L',l=new THREE.Group(),n=new THREE.Group();l.position.set(x,.85,0);rig.add(l);n.position.y=-.39;l.add(n);knees.push(n);
+  mk(.2,.39,.24,uni,0,-.195,0,l,'l',s);mk(.2,.37,.24,uni,0,-.175,0,n,'l',s);mk(.22,.12,.3,boot,0,-.41,-.03,n,'l',s);return l});
  const up=new THREE.Group();up.position.y=.85;rig.add(up);mk(.5,.62,.3,uni,0,.32,0,up,'b');mk(.54,.46,.34,vest,0,.36,0,up,'b');
  const aim=new THREE.Group();aim.position.y=.6;up.add(aim);
- mk(.24,.26,.26,skin,0,.26,0,aim,'h');mk(.3,.13,.31,helm,0,.42,.01,aim,'h');
+ const neck=new THREE.Group();neck.position.y=.13;aim.add(neck);mk(.24,.26,.26,skin,0,.13,0,neck,'h');mk(.3,.13,.31,helm,0,.29,.01,neck,'h');
  // arms reaching to the rifle
- const ra=mk(.13,.13,.42,uni,.24,-.12,-.16,aim,'a');ra.rotation.set(.25,-.35,0);const la=mk(.13,.13,.5,uni,-.1,-.1,-.27,aim,'a');la.rotation.set(.15,.55,0);mk(.15,.06,.15,band,.27,-.05,-.04,aim);
+ // each arm: shoulder pivot at the back end, elbow halfway
+ const arm=(x,y,z,len,rx,ry,s)=>{const sh=new THREE.Group(),el=new THREE.Group();sh.rotation.set(rx,ry,0);sh.position.set(0,0,len/2).applyEuler(sh.rotation).add(new THREE.Vector3(x,y,z));aim.add(sh);
+  el.position.z=-len/2;sh.add(el);mk(.13,.13,len/2,uni,0,0,-len/4,sh,'a',s);mk(.13,.13,len/2,uni,0,0,-len/4,el,'a',s);return{sh,el,rx,ry}};
+ const arms=[arm(-.1,-.1,-.27,.5,.15,.55,'L'),arm(.24,-.12,-.16,.42,.25,-.35,'R')];
+ const bd=mk(.15,.06,.15,band,.27,-.05,-.04,aim);aim.updateMatrixWorld(true);arms[1].sh.attach(bd);
  const gun=rifle();gun.position.set(.11,-.12,-.2);aim.add(gun);
- Object.assign(ent,{g,rig,legs,up,aim,gun})}
+ Object.assign(ent,{g,rig,legs,knees,up,aim,neck,arms,gun})}
 // ---------- entities ----------
 const ALL=[];const NAMES=['Kestrel','Nomad','Dune','Hollis','Mako','Rourke','Vance','Sable'];
 function newEnt(name,isPlayer){const e={name,isPlayer,pos:new THREE.Vector3(),vy:0,yaw:0,pitch:0,hp:100,wpn:'rifle',ammo:0,mags:0,other:{wpn:'pistol',ammo:0,mags:0},swapT:0,reloading:0,cd:0,stance:'stand',eye:CFG.eye.stand,crouch:0,prone:0,
@@ -40,11 +45,10 @@ const flashL=new THREE.PointLight(0xffb34d,0,6);gun.add(flashL);flashL.position.
 const fx=[];
 function tracer(a,b,col=0xffe08a){const g=new THREE.BufferGeometry().setFromPoints([a,b]);const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:col,transparent:true,opacity:.85,fog:false}));S.add(l);fx.push({o:l,t:.06,max:.06})}
 function puff(p,col,n=7,sz=.06){for(let i=0;i<n;i++){const m=new THREE.Mesh(box(sz,sz,sz),new THREE.MeshBasicMaterial({color:col,transparent:true}));m.position.copy(p);S.add(m);fx.push({o:m,t:.5,v:new THREE.Vector3(Math.random()-.5,Math.random()*1.2,Math.random()-.5).multiplyScalar(3.5)})}}
-function feed(t,me){const d=document.createElement('div');d.textContent=t;if(me)d.style.color='var(--fg)';$('feed').prepend(d);while($('feed').children.length>5)$('feed').lastChild.remove();setTimeout(()=>d.remove(),4000)}
 // ---------- spawning ----------
 function loadout(e){const W=CFG.weapons;e.wpn='rifle';e.ammo=W.rifle.mag;e.mags=W.rifle.spare;e.other={wpn:'pistol',ammo:W.pistol.mag,mags:W.pistol.spare};e.swapT=0;setGun(e.isPlayer?gun:e.gun,e.wpn)}
 function spawnPoint(){let best=null,bs=-1;for(let k=0;k<25;k++){const p=new THREE.Vector3((rnd()*2-1)*(H-6),0,(rnd()*2-1)*(H-6));let ok=true;
  for(const b of boxes)if(p.x>b.min.x-1.2&&p.x<b.max.x+1.2&&p.z>b.min.z-1.2&&p.z<b.max.z+1.2&&b.max.y>.2&&b.max.y<20){ok=false;break}if(!ok)continue;
  let m=1e9;for(const e of ALL)if(e.alive)m=Math.min(m,e.pos.distanceTo(p));if(m>bs){bs=m;best=p}}return best||new THREE.Vector3(0,0,-H+5)}
 function spawn(e){e.pos.copy(spawnPoint());e.vy=0;e.hp=100;loadout(e);e.reloading=0;e.stance='stand';e.alive=true;e.det.clear();e.target=null;e.alert=0;e.heard=null;e.recoil=0;e.cd=0;e.regen=0;
- e.yaw=Math.atan2(e.pos.x,e.pos.z);e.pitch=0;e.bodyYaw=e.yaw;e.slideT=0;e.flipT=0;if(e.isPlayer)aiming=false;e.supine=false;e.sup=0;e.crouch=e.prone=0;resetBrain(e);if(e.g){e.g.visible=true;e.rig.rotation.set(0,0,0)}}
+ e.yaw=Math.atan2(e.pos.x,e.pos.z);e.pitch=0;e.bodyYaw=e.yaw;e.slideT=0;e.flipT=0;if(e.isPlayer)aiming=false;e.supine=false;e.sup=0;e.crouch=e.prone=0;resetBrain(e);resetBody(e);if(e.g){e.g.visible=true;e.rig.rotation.set(0,0,0);e.legs.forEach(l=>l.rotation.set(0,0,0))}}
