@@ -37,9 +37,12 @@ function shoot(e,origin,dir,spread){e.cd=60/gunOf(e).rpm;e.ammo--;e.recoil=Math.
  // gunfire is heard by nearby bots
  for(const b of BOTS)if(b!==e&&b.alive&&b.pos.distanceTo(e.pos)<55&&!b.target){b.heard=e.pos.clone().add(new THREE.Vector3((Math.random()-.5)*6,0,(Math.random()-.5)*6));b.alert=3}
  if(h){const v=h.object.userData.ent;
-  if(v){const head=h.object.userData.hit=='h';damage(v,head?gunOf(e).head:h.object.userData.hit=='b'?gunOf(e).body:gunOf(e).limb,e,head);puff(h.point,0x9b1c1c,8);if(e.isPlayer){$('cross').classList.add('hit');setTimeout(()=>$('cross').classList.remove('hit'),120)}}
+  if(v){const head=h.object.userData.hit=='h';damage(v,head?gunOf(e).head:h.object.userData.hit=='b'?gunOf(e).body:gunOf(e).limb,e,head);puff(h.point,0x9b1c1c,8);if(e.isPlayer)hitMark(head)}
   else puff(h.point,h.object==ground?0x7a6a4a:0xbbbbbb,5,.05)}
  dryCheck(e)}
+// X around the screen centre (also visible while aiming): white = hit, red = headshot
+let hmT=0;
+function hitMark(head){const m=$('hm');m.className=head?'show head':'show';clearTimeout(hmT);hmT=setTimeout(()=>m.className='',head?260:140)}
 function damage(v,n,from,head){if(!v.alive)return;v.hp-=n;v.regen=5;
  if(!v.isPlayer){v.det.set(from,Math.max(v.det.get(from)||0,.8));botHurt(v,from)}
  else{$('vig').style.opacity=.9;setTimeout(()=>$('vig').style.opacity=Math.max(0,(60-P.hp)/80),160)}
