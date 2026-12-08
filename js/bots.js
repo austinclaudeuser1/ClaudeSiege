@@ -78,7 +78,7 @@ function botThink(b,dt){
   b.react-=dt;
   // full auto at the player's fire rate; like you, no shooting while sprinting
   if(sprint&&hd>12)turnTo(b,Math.atan2(-dir.x,-dir.z),dt,14);else sprint=false;
-  if(!sprint&&b.react<=0&&b.flipT<=0&&b.reloading<=0&&b.swapT<=0&&b.cd<=0&&b.ammo>0&&Math.abs(angWrap(wantYaw-b.yaw))<.12&&clear(eye,c)){
+  if(!sprint&&b.react<=0&&(b.flipT<=0||b.rolling)&&!reeling(b)&&b.reloading<=0&&b.swapT<=0&&b.cd<=0&&b.ammo>0&&Math.abs(angWrap(wantYaw-b.yaw))<.12&&clear(eye,c)){
    const d=new THREE.Vector3(-Math.sin(b.yaw)*Math.cos(b.pitch),Math.sin(b.pitch),-Math.cos(b.yaw)*Math.cos(b.pitch));
    const spread=(b.stance=='prone'?.004:b.stance=='crouch'?.008:.014)+(b.moving?.012:0)+b.recoil*.00045+.015/b.skill;shoot(b,eye,d,spread);
    b.pitch+=.0036;b.yaw+=(Math.random()-.5)*.0018}
@@ -107,7 +107,7 @@ function botThink(b,dt){
   if(sprint&&dir)turnTo(b,Math.atan2(-dir.x,-dir.z),dt,14)}
  b.stance=dir?'stand':stance; // on the move they run upright; crouch and prone are for holding still
  // sliding, rolling over and the moment after: stay down
- b.lowT-=dt;if(b.down&&b.lowT<=0){b.down=false;b.fallT=b.flipT=0;b.supine=false} // get up, even mid hip-heist
+ b.lowT-=dt;if(b.down&&b.lowT<=0){b.down=b.rolling=false;b.fallT=b.flipT=0;b.supine=false} // get up, even mid hip-heist
  if(b.slideT>0||b.flipT>0||b.lowT>0){b.stance='prone';dir=null;sprint=false}
  // sometimes slide into cover at the end of a sprint
  if(sprint&&dir&&b.dest){const d=Math.hypot(b.dest.x-b.pos.x,b.dest.z-b.pos.z);if(d>4&&d<5.5&&b.path.length<2&&Math.random()<dt*8)botSlide(b)}
@@ -118,10 +118,10 @@ function botThink(b,dt){
 }
 // one pose routine for the player and the bots, so everyone slides and rolls the same way
 function pose(b,dt){const k=Math.min(1,dt*8);b.crouch+=((b.stance=='crouch')-b.crouch)*k;b.prone+=((b.stance=='prone')-b.prone)*k;b.sup+=((b.supine&&b.stance=='prone'?1:0)-b.sup)*Math.min(1,dt*9);
- if(!b.isPlayer&&b.slideT<=0&&b.flipT<=0)b.bodyYaw+=angWrap(b.yaw-b.bodyYaw)*Math.min(1,dt*(b.stance=='prone'?3:12));
+ if(!b.isPlayer&&b.slideT<=0&&b.flipT<=0&&b.fallT<=0)b.bodyYaw+=angWrap(b.yaw-b.bodyYaw)*Math.min(1,dt*(b.stance=='prone'?3:12));
  const arch=Math.sin(Math.PI*flipAt(b)),turn=b.isPlayer||b.slideT>0||b.flipT>0||b.stance=='prone'?b.prone:0;
  b.g.position.copy(b.pos);b.g.rotation.y=b.yaw+angWrap(b.bodyYaw-b.yaw)*(b.isPlayer?turn:Math.min(1,turn*1.05));
  const hip=.85*(1-.42*b.crouch);b.up.position.y=hip;
  b.legs.forEach((l,i)=>{l.position.y=hip;l.scale.y=1-.42*b.crouch-.45*arch;l.rotation.x=arch>0?arch*1.5*(1-b.sup*2):b.moving&&b.prone<.5?Math.sin(b.bob*2+i*Math.PI)*.5:-.35*b.crouch});
  b.rig.rotation.set(-Math.PI/2*b.prone,Math.PI*b.sup,0);b.rig.position.y=.22*b.prone+.4*arch;b.rig.position.z=.9*b.prone;
- b.aim.rotation.x=b.pitch+Math.PI/2*b.prone*(1-2*b.sup);b.aim.position.z=-.3*b.sup;applyJoints(b)}
+ b.aim.rotation.x=b.pitch+Math.PI/2*b.prone*(1-2*b.sup);b.aim.position.z=-.3*b.sup;fallPose(b);applyJoints(b)}

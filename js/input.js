@@ -8,7 +8,7 @@ function stancePress(){if(!P.alive)return;
  if(P.stance=='stand'){if(P.moving&&onGround(P))startSlide();else P.stance='crouch'}
  else{P.stance='prone';P.supine=false;P.bodyYaw=P.yaw}}
 function stanceRelease(){}
-function standUp(){if(P.alive){P.stance='stand';P.supine=false;P.slideT=0;P.flipT=0;P.fallT=0}}
+function standUp(){if(P.alive){P.stance='stand';P.supine=false;P.slideT=0;P.flipT=0;P.fallT=0;P.rolling=false}}
 function jumpOrStand(){P.stance=='stand'?jump(P):standUp()}
 addEventListener('keydown',e=>{if(e.repeat||editing)return;K[e.code]=1;if(e.code=='KeyR')reload(P);if(e.code=='KeyQ')swapWeapon(P);if(e.code=='KeyC'||e.code=='ControlLeft')stancePress();if(e.code=='Space')jumpOrStand()});
 addEventListener('blur',()=>{for(const k in K)K[k]=0;fire=false;aiming=false;crouchHeld=false});
