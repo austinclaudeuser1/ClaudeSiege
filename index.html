@@ -16,7 +16,7 @@ canvas{display:block}
 #hpb{height:100%;width:100%;background:#2f9e4f}
 #hpt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(4*var(--u));text-shadow:0 1px 2px #000}
 #lb{top:var(--t);left:calc(var(--l) + 54*var(--u));right:calc(var(--r) + 76*var(--u));display:flex;justify-content:center;gap:3px;font-size:calc(3.8*var(--u));white-space:nowrap;overflow:hidden}
-#lb span{background:#0007;border-radius:4px;padding:2px 5px}#lb .me{background:#ffb02ee6;color:#111;text-shadow:none}
+#lb span{background:#0007;border-radius:4px;padding:2px 5px}#lb .us{background:#1f5fb0cc}#lb .de{background:#9c2029cc}#lb .me{background:#ffb02ee6;color:#111;text-shadow:none}
 @media(max-width:740px){#lb{font-size:calc(3.1*var(--u));gap:2px}#lb span{padding:2px 3px}}
 #status{top:calc(var(--t) + 9*var(--u));left:50%;transform:translateX(-50%);font-size:calc(3.8*var(--u));white-space:nowrap}
 #map{position:fixed;pointer-events:none;top:var(--t);right:var(--r);width:calc(37*var(--u));height:calc(37*var(--u));border-radius:8px;border:2px solid #fff8;background:#0009}
@@ -74,7 +74,7 @@ canvas{display:block}
 <div><button id="reset">Reset</button><button id="copy">Copy numbers</button><button id="done">Done</button></div>
 <textarea id="copied" rows="3" readonly hidden></textarea></div>
 <div id="msg"><h1>CG SEIGE</h1>
-<p>Free-for-all in a shelled town. Eight fighters, everyone against everyone. First to 30 kills wins. Crouch or go prone to climb through windows.</p>
+<p>5v5 team deathmatch in a shelled town. You lead the US squad against the Germans. First team to 50 kills wins. Crouch or go prone to climb through windows.</p>
 <p>Desktop: WASD move, Shift sprint, Space jump, mouse aim, click fire, hold right-click to aim, R reload, Q swap weapon. Press C to crouch, again to go prone, again to stand.<br>Phone: left thumb moves, right thumb looks.</p>
 <button id="go">Deploy</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

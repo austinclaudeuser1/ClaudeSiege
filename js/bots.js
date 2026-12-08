@@ -1,10 +1,10 @@
-// bots.js: Bot AI: vision, detection, aim, tactics (cover hops, peeking, upstairs windows), and bot posing.
+// bots.js: Bot AI: vision, detection, aim, squad movement, tactics (cover hops, peeking, upstairs windows), and bot posing.
 // ---------- bot brain ----------
 const tmp=new THREE.Vector3();
 const angWrap=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
 const rand=(a,b)=>a+Math.random()*(b-a);
 const yawTo=(b,p)=>Math.atan2(-(p.x-b.pos.x),-(p.z-b.pos.z));
-function resetBrain(e){Object.assign(e,{dest:null,path:[],wait:0,threat:null,threatT:0,hurtT:0,flinch:0,peeking:false,peekT:0,lowT:0,prevX:e.pos.x,prevZ:e.pos.z,peekSpot:null,cover:null,watch:0,watchT:0,strafe:1,strafeT:0,fightT:0,repath:0,stuck:0})}
+function resetBrain(e){Object.assign(e,{squadT:0,held:0,blind:0,push:0,dest:null,path:[],wait:0,threat:null,threatT:0,hurtT:0,flinch:0,peeking:false,peekT:0,lowT:0,prevX:e.pos.x,prevZ:e.pos.z,peekSpot:null,cover:null,watch:0,watchT:0,strafe:1,strafeT:0,fightT:0,repath:0,stuck:0})}
 // shot at: remember where it came from and get to cover right away
 function botHurt(b,from){if(b.moving&&b.stance=='stand'&&onGround(b)&&Math.random()<.5)botSlide(b);b.threat=from.pos.clone();b.threatT=7;b.hurtT=2.5;b.flinch=.35;b.heard=b.threat.clone();b.alert=3;b.cover=null;b.dest=null;b.peeking=false;b.peekT=rand(.5,1.2);b.wait=0}
 // same slide as the player, along the way the bot is running, only if there is room
@@ -21,9 +21,25 @@ function nextHop(b,goal,th){const here=Math.hypot(b.pos.x-goal.x,b.pos.z-goal.z)
  for(const s of coverSpots){const d=Math.hypot(s.x-b.pos.x,s.z-b.pos.z);if(d<4||d>18)continue;const gain=here-Math.hypot(s.x-goal.x,s.z-goal.z);if(gain<3||taken(b,s))continue;
   let v=gain-d*.45+Math.random()*5;if(th&&hidden(s,th))v+=8;if(v>bs){bs=v;best=s}}return best}
 // where to hunt: a noise if there was one, otherwise a random bit of cover, usually near the middle of town
-function huntGoal(b){if(b.heard)return b.heard;const r=Math.random()<.7?32:H,c=coverSpots.filter(s=>Math.abs(s.x)<r&&Math.abs(s.z)<r&&Math.hypot(s.x-b.pos.x,s.z-b.pos.z)>12);return c[(Math.random()*c.length)|0]||{x:0,z:0}}
+function huntGoal(b){if(b.heard)return b.heard;const r=Math.random()<.6?24:H,c=coverSpots.filter(s=>Math.abs(s.x)<r&&Math.abs(s.z)<r&&Math.hypot(s.x-b.pos.x,s.z-b.pos.z)>12);return c[(Math.random()*c.length)|0]||{x:0,z:0}}
+// ---------- squad ----------
+// the player leads the US squad while alive; otherwise the first living bot leads
+const leaderOf=team=>P.team==team&&P.alive?P:BOTS.find(o=>o.team==team&&o.alive);
+const SLOTS=[[-3,0],[3,0],[-2,3],[2,3],[0,4]];
+// a free spot beside the leader, on this bot's own side of the formation ("behind" = toward home)
+function slotSpot(b,l){const[dx,dz]=SLOTS[b.slot],back=Math.sign(baseZ(b.team));for(const k of[1,.5,0]){const x=l.pos.x+dx*k,z=l.pos.z+dz*back*k;if(isFree(x,z))return{x,z}}return{x:l.pos.x,z:l.pos.z}}
+// followers stay with the leader. Returns null when this bot is free to act on its own (it is the leader)
+function squadStep(b,dt){const l=leaderOf(b.team);if(!l||l===b)return null;
+ const far=Math.hypot(l.pos.x-b.pos.x,l.pos.z-b.pos.z),s=slotSpot(b,l);b.squadT-=dt;
+ if(b.squadT<=0){b.squadT=rand(.6,1);if(Math.hypot(s.x-b.pos.x,s.z-b.pos.z)>3){if(!b.dest||Math.hypot(b.dest.x-s.x,b.dest.z-s.z)>2.5)setDest(b,s)}else b.dest=null}
+ const dir=follow(b,dt);return{dir,sprint:!!dir&&far>10}}
+// a bot leader holds up while squadmates close by are lagging (not for fresh respawns far away)
+const waitForSquad=b=>leaderOf(b.team)===b&&BOTS.some(o=>{if(o===b||o.team!=b.team||!o.alive)return false;const d=o.pos.distanceTo(b.pos);return d>9&&d<22});
+// is a teammate standing in the line of fire?
+function mateInWay(b,a,c){const dx=c.x-a.x,dz=c.z-a.z,l2=dx*dx+dz*dz||1;return ALL.some(o=>{if(o===b||o.team!=b.team||!o.alive||Math.abs(o.pos.y-b.pos.y)>1.5)return false;
+ const t=((o.pos.x-a.x)*dx+(o.pos.z-a.z)*dz)/l2;return t*Math.sqrt(l2)>.8&&t<1&&Math.hypot(a.x+dx*t-o.pos.x,a.z+dz*t-o.pos.z)<.5})}
 // upstairs: walk to the stairs, climb, watch from a window for a while, come back down
-function perchStep(b,dt){const p=b.perch;if(!p){b.perchT-=dt;if(b.perchT>0||b.target||b.hurtT>0||b.down)return null;b.perchT=rand(4,9);
+function perchStep(b,dt){const p=b.perch;if(!p){b.perchT-=dt;if(b.perchT>0||b.slot!=4||b.target||b.hurtT>0||b.down)return null;b.perchT=rand(4,9);
   const h=houses.find(h=>Math.hypot(h.route[0].x-b.pos.x,h.route[0].z-b.pos.z)<28&&!BOTS.some(o=>o.alive&&o.perch&&o.perch.h===h));if(!h)return null;
   b.perch={h,i:0,down:false,stay:rand(7,14),t:0};setDest(b,h.route[0]);return null}
  const r=p.h.route,w=r[p.i],dx=w.x-b.pos.x,dz=w.z-b.pos.z,l=Math.hypot(dx,dz);p.t+=dt;
@@ -49,11 +65,11 @@ function botThink(b,dt){
  const eye=eyeOf(b,new THREE.Vector3());
  // vision every ~0.12s: field of view 110°, range limited by distance and target stance
  b.scan-=dt;if(b.scan<=0){b.scan=.1+Math.random()*.05;b.vis=[];
-  for(const o of ALL){if(o===b||!o.alive)continue;const c=chestOf(o),d=c.distanceTo(eye);const range=o.stance=='prone'?40:o.stance=='crouch'?75:110;if(d>range)continue;
+  for(const o of ALL){if(o.team==b.team||!o.alive)continue;const c=chestOf(o),d=c.distanceTo(eye);const range=o.stance=='prone'?40:o.stance=='crouch'?75:110;if(d>range)continue;
    const ang=Math.abs(angWrap(Math.atan2(-(c.x-eye.x),-(c.z-eye.z))-b.yaw));if(ang>.96&&!(b.det.get(o)>.5))continue;
    if(clear(eye,c)||clear(eye,eyeOf(o)))b.vis.push(o)}}
  // detection builds up over time: faster when close, moving, standing, or in the centre of view
- for(const o of ALL){if(o===b)continue;let v=b.det.get(o)||0;
+ for(const o of ALL){if(o.team==b.team)continue;let v=b.det.get(o)||0;
   if(b.vis&&b.vis.includes(o)){const d=o.pos.distanceTo(b.pos),sv=o.stance=='prone'?.35:o.stance=='crouch'?.65:1;
    const ang=Math.abs(angWrap(Math.atan2(-(o.pos.x-b.pos.x),-(o.pos.z-b.pos.z))-b.yaw)),centre=ang<.35?1.6:.8;
    v+=dt*b.skill*sv*centre*(o.moving?1.4:.8)*Math.max(.25,2.6-d/25)}else v-=dt*.25;
@@ -66,7 +82,7 @@ function botThink(b,dt){
  b.threatT-=dt;b.hurtT-=dt;b.flinch-=dt;b.alert-=dt;if(b.threatT<=0)b.threat=null;if(b.alert<=0)b.heard=null;
  let dir=null,sprint=false,stance='stand';
  if(b.target){const t=b.target;b.threat=t.pos.clone();b.threatT=7;
-  const c=chestOf(t,tmp),dx=c.x-eye.x,dz=c.z-eye.z,dy=c.y-eye.y,hd=Math.hypot(dx,dz);
+  const c=chestOf(t,tmp);if(!clear(eye,c))eyeOf(t,c);const dx=c.x-eye.x,dz=c.z-eye.z,dy=c.y-eye.y,hd=Math.hypot(dx,dz);
   // aim error settles over time, gets bigger when target moves or bot moves
   b.err.multiplyScalar(Math.exp(-dt*2.2*b.skill));if(t.moving)b.err.x+=(Math.random()-.5)*dt*.15;
   let wantYaw=Math.atan2(-dx,-dz)+b.err.x,wantPitch=Math.atan2(dy,hd)+b.err.y;
@@ -88,10 +104,13 @@ function botThink(b,dt){
   else if(hd<=7){ // close range: strafe while spraying
    b.strafeT-=dt;if(b.strafeT<=0){b.strafeT=rand(.3,.9);b.strafe*=-1}
    const a=yawTo(b,t.pos);dir={x:Math.cos(a)*b.strafe,z:-Math.sin(a)*b.strafe};stance='stand'}
+  // no shot for a few seconds (target covered, or a squadmate in the way): move up instead of waiting forever
+  b.blind=clear(eye,c)&&!mateInWay(b,eye,c)?0:b.blind+dt;if(b.blind>3){b.blind=0;b.push=rand(1.5,3);b.cover=null;setDest(b,t.pos)}
+  b.push-=dt;if(b.push>0&&hd>7){dir=follow(b,dt);stance='stand'}
   b.react-=dt;
   // full auto at the player's fire rate; like you, no shooting while sprinting
   if(sprint&&hd>12)turnTo(b,Math.atan2(-dir.x,-dir.z),dt,14);else sprint=false;
-  if(!sprint&&b.react<=0&&b.flipT<=0&&!reeling(b)&&b.reloading<=0&&b.swapT<=0&&b.cd<=0&&b.ammo>0&&Math.abs(angWrap(wantYaw-b.yaw))<.3&&clear(eye,c)){
+  if(!sprint&&b.react<=0&&b.flipT<=0&&!reeling(b)&&b.reloading<=0&&b.swapT<=0&&b.cd<=0&&b.ammo>0&&Math.abs(angWrap(wantYaw-b.yaw))<.3&&clear(eye,c)&&!mateInWay(b,eye,c)){
    const sw=sway(b,performance.now()/1000+b.skill*17,1),y=b.yaw+sw.yaw,p=b.pitch+sw.pitch,d=new THREE.Vector3(-Math.sin(y)*Math.cos(p),Math.sin(p),-Math.cos(y)*Math.cos(p));
    const spread=(b.stance=='prone'?.004:b.stance=='crouch'?.008:.014)+(b.moving?.012:0)+b.recoil*.00045+.015/b.skill;shoot(b,eye,d,spread);
    b.pitch+=.0036;b.yaw+=(Math.random()-.5)*.0018}
@@ -102,14 +121,17 @@ function botThink(b,dt){
   if(b.hurtT>0){ // under fire from someone unseen: break line of sight
    if(!b.cover&&b.threat){const s=findCover(b,b.threat,15);if(s){b.cover=s;setDest(b,s)}}
    dir=follow(b,dt);sprint=!!dir;if(!dir)stance='crouch'}
-  else{b.cover=null;
-   if(b.dest){dir=follow(b,dt);sprint=!!dir;if(!dir)b.wait=rand(.4,2)}
+  else{b.cover=null;const sq=squadStep(b,dt);
+   if(sq){dir=sq.dir;sprint=sq.sprint;if(!dir)stance='crouch'}
+   else if(waitForSquad(b)&&(b.held+=dt)%10<4){stance='crouch'}
+   else if(b.dest){dir=follow(b,dt);sprint=!!dir;if(!dir)b.wait=rand(.4,2)}
    else{b.wait-=dt;stance='crouch';
     if(b.wait<=0){const g=huntGoal(b);setDest(b,(Math.hypot(g.x-b.pos.x,g.z-b.pos.z)>16&&nextHop(b,g,b.threat))||g)}}
    // where to look: threats and noises first, otherwise sweep while paused, face forward while running
    if(!sprint){b.watchT-=dt;if(b.watchT<=0){b.watchT=rand(.7,1.6);b.watch=rand(-1.4,1.4)}
-    const focus=b.heard||b.threat;turnTo(b,focus?yawTo(b,focus)+b.watch*.25:yawTo(b,{x:0,z:0})+b.watch,dt,4)}}
+    const focus=b.heard||b.threat;turnTo(b,focus?yawTo(b,focus)+b.watch*.25:yawTo(b,{x:0,z:-baseZ(b.team)*.4})+b.watch,dt,4)}}
   if(sprint&&dir)turnTo(b,Math.atan2(-dir.x,-dir.z),dt,14)}
+ const ld=leaderOf(b.team);if(b.perch&&ld&&ld!==b&&ld.pos.distanceTo(b.pos)>25){b.perch=null;b.dest=null}
  const up=perchStep(b,dt);if(up){dir=up.dir;sprint=false;stance='stand';b.cover=null;if(!b.target&&dir)turnTo(b,Math.atan2(-dir.x,-dir.z),dt,10);else if(!b.target)turnTo(b,(b.perch&&b.perch.h.front<0?0:Math.PI)+b.watch,dt,3)}
  b.stance=dir?'stand':stance; // on the move they run upright; crouch and prone are for holding still
  // sliding, rolling over and the moment after: stay down
@@ -117,6 +139,8 @@ function botThink(b,dt){
  if(b.down||b.slideT>0||b.flipT>0||b.lowT>0){b.stance='prone';dir=null;sprint=false}
  // sometimes slide into cover at the end of a sprint
  if(sprint&&dir&&b.dest){const d=Math.hypot(b.dest.x-b.pos.x,b.dest.z-b.pos.z);if(d>4&&d<5.5&&b.path.length<2&&Math.random()<dt*8)botSlide(b)}
+ for(const o of ALL){if(o===b||!o.alive||o.team!=b.team)continue;const x=b.pos.x-o.pos.x,z=b.pos.z-o.pos.z,d=Math.hypot(x,z);
+  if(d<.8&&Math.abs(o.pos.y-b.pos.y)<1){const k=d>.01?dt*1.5/d:0;b.pos.x+=x*k||(b.slot%2?1:-1)*dt;b.pos.z+=z*k}}
  b.prevX=b.pos.x;b.prevZ=b.pos.z;
  let mx=0,mz=0;if(dir){const sn=Math.sin(b.yaw),cs=Math.cos(b.yaw);mx=dir.x*cs-dir.z*sn;mz=dir.x*sn+dir.z*cs}
  const prog=moveBody(b,mx,mz,sprint&&mz<-.5,dt);

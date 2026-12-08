@@ -55,10 +55,9 @@ const ICON={rifle:'<svg viewBox="0 0 64 28"><path d="M2 10h14l3-3h25v3h18v3H46v4
  pistol:'<svg viewBox="0 0 64 28"><path d="M13 5h40v8H35l-1 4h-7l-2 10H14l4-14h-5z"/></svg>'};
 let hudWpn='';
 function updateHud(){
- const lb=[...ALL].sort(byKills),rank=lb.indexOf(P)+1,sec=e=>e.kills;
- $('lb').innerHTML=lb.filter(e=>e!==P).slice(0,3).map(e=>`<span>${lb.indexOf(e)+1}. ${e.name} <b>${sec(e)}</b></span>`).join('')+`<span class="me">#${rank} You <b>${sec(P)}</b></span>`;
- $('status').textContent=`FIRST TO ${CFG.killGoal} KILLS`;
+ $('lb').innerHTML=`<span class="us">US <b>${score.us}</b></span><span class="de">GERMAN <b>${score.de}</b></span><span class="me">You <b>${P.kills}</b> / ${P.deaths}</span>`;
+ $('status').textContent=`TEAM DEATHMATCH · FIRST TO ${CFG.killGoal}`;
  $('ammo').innerHTML=(P.reloading>0?'<b class="warn">RELOADING</b>':`<b${P.ammo?'':' class="warn"'}>${P.ammo}<i>/${gunOf(P).mag}</i></b>`)+`<small>${P.mags} MAG${P.mags==1?'':'S'} LEFT</small>`;
  if(hudWpn!=P.wpn){hudWpn=P.wpn;$('w1').innerHTML=ICON[P.wpn];$('w2').innerHTML=ICON[P.other.wpn]}}
 let last=performance.now();function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!editing)update(dt,now/1000);R.render(S,cam);requestAnimationFrame(loop)}
-P.pos.set(0,0,-H+8);requestAnimationFrame(loop);
+P.pos.set(0,0,baseZ(P.team));P.yaw=Math.PI;requestAnimationFrame(loop);

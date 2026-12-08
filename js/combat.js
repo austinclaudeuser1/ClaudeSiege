@@ -6,7 +6,8 @@ function reload(e){if(e.alive&&e.reloading<=0&&e.mags>0&&e.ammo<gunOf(e).mag){e.
 // holster the current weapon and draw the other; a half-done reload is lost
 function swapWeapon(e){if(!e.alive||e.swapT>0)return;const o=e.other;e.other={wpn:e.wpn,ammo:e.ammo,mags:e.mags};e.wpn=o.wpn;e.ammo=o.ammo;e.mags=o.mags;e.reloading=0;e.recoil=0;e.swapT=CFG.swapTime;setGun(e.isPlayer?gun:e.gun,e.wpn)}
 // empty magazine: reload, or draw the other weapon if there are no magazines left for this one
-function dryCheck(e){if(e.ammo>0||e.reloading>0)return;if(e.mags>0)reload(e);else if(e.other.ammo>0||e.other.mags>0)swapWeapon(e)}
+function dryCheck(e){if(!e.isPlayer&&!e.mags)e.mags=1; // bots never run completely dry
+ if(e.ammo>0||e.reloading>0)return;if(e.mags>0)reload(e);else if(e.other.ammo>0||e.other.mags>0)swapWeapon(e)}
 function jump(e){if(e.alive&&e.stance=='stand'&&onGround(e))e.vy=5.2}
 // slide feet-first on your back; when it ends you hip-heist round onto your stomach, head where your feet were
 function slide(e,wx,wz){e.slideDir.set(wx,wz);e.slideT=CFG.slideTime;e.flipT=0;e.stance='prone';e.supine=true;e.bodyYaw=Math.atan2(wx,wz)}
@@ -34,12 +35,13 @@ const chestOf=(e,v=new THREE.Vector3())=>v.set(e.pos.x,e.pos.y+(e.stance=='prone
 function clear(a,b){const d=b.clone().sub(a),l=d.length();ray.set(a,d.normalize());ray.far=l-.3;const h=ray.intersectObjects(solids,false);ray.far=Infinity;return !h.length}
 function shoot(e,origin,dir,spread){e.cd=60/gunOf(e).rpm;e.ammo--;e.recoil=Math.min(e.recoil+1,8);
  dir=dir.clone();dir.x+=(Math.random()-.5)*spread;dir.y+=(Math.random()-.5)*spread;dir.z+=(Math.random()-.5)*spread;dir.normalize();
- ray.set(origin,dir);const hits=ray.intersectObjects([...solids,...hitList],false);let h=null;for(const x of hits)if(x.object.userData.ent!==e){h=x;break}
+ ray.set(origin,dir);const hits=ray.intersectObjects([...solids,...hitList],false);let h=null;// bullets pass through yourself and living teammates
+ for(const x of hits){const o=x.object.userData.ent;if(o&&(o===e||(o.team==e.team&&!o.dead)))continue;h=x;break}
  const end=h?h.point:origin.clone().addScaledVector(dir,200);const g=e.isPlayer?gun:e.gun;
  tracer(g.userData.muzzle.getWorldPosition(new THREE.Vector3()),end,e.isPlayer?0xffe08a:0xffb36b);g.userData.flash.visible=true;g.userData.flash.rotation.z=Math.random()*6;setTimeout(()=>g.userData.flash.visible=false,45);
- if(!e.isPlayer)mapPing(e);
+ if(e.team!=P.team)mapPing(e);
  // gunfire is heard by nearby bots
- for(const b of BOTS)if(b!==e&&b.alive&&b.pos.distanceTo(e.pos)<55&&!b.target){b.heard=e.pos.clone().add(new THREE.Vector3((Math.random()-.5)*6,0,(Math.random()-.5)*6));b.alert=3}
+ for(const b of BOTS)if(b.team!=e.team&&b.alive&&b.pos.distanceTo(e.pos)<55&&!b.target){b.heard=e.pos.clone().add(new THREE.Vector3((Math.random()-.5)*6,0,(Math.random()-.5)*6));b.alert=3}
  if(h){const v=h.object.userData.ent;
   if(v){const u=h.object.userData,info={part:u.hit,side:u.side,dir,power:e.wpn=='pistol'?.7:1};
    if(v.dead){shootCorpse(v,h.point,info);bleed(v,h,dir)}
@@ -52,20 +54,22 @@ function hitDamage(v,h,w,dir){const{hit,side}=h.object.userData;
  if(hit=='a'){const d=dir.clone().applyQuaternion(v.up.getWorldQuaternion(new THREE.Quaternion()).invert());return Math.abs(d.x)>Math.abs(d.z)?CFG.limb.armSide:CFG.limb.arm}
  // legs split at the knee, and the knee itself counts as upper
  return v.knees[side=='L'?0:1].worldToLocal(h.point.clone()).y>=-.1||h.object.parent!==v.knees[side=='L'?0:1]?w.body:CFG.limb.shin}
-function damage(v,n,from,h){if(!v.alive||v.invT>0)return false;v.invT=CFG.hitGrace; // split second of safety to react
+function damage(v,n,from,h){if(!v.alive||v.invT>0||from.team==v.team)return false;v.invT=CFG.hitGrace; // split second of safety to react
  v.hp-=n;v.regen=5;
  hitReact(v,h);if(v.hp>0&&h.part=='l')legHit(v);
  if(!v.isPlayer){v.det.set(from,Math.max(v.det.get(from)||0,.8));botHurt(v,from)}
  else{$('vig').style.opacity=.9;setTimeout(()=>$('vig').style.opacity=Math.max(0,(60-P.hp)/80),160)}
- if(v.hp<=0){v.alive=false;v.deaths++;from.kills++;v.respawnT=8;die(v,h);
+ if(v.hp<=0){v.alive=false;v.deaths++;from.kills++;score[from.team]++;v.respawnT=8;die(v,h);
   if(v.isPlayer){document.exitPointerLock?.();fire=false;const d=v.dead;d.view={p:cam.position.clone(),q:cam.quaternion.clone()};
    // let the collapse play out before the menu
-   setTimeout(()=>{if(!over&&P.dead===d)menu('YOU WERE KILLED',`You have ${P.kills} of ${CFG.killGoal} kills.`,'Respawn',()=>{spawn(P);go()})},1500)}
-  if(from.kills>=CFG.killGoal&&!over)endMatch(from)}}
+   setTimeout(()=>{if(!over&&P.dead===d)menu('YOU WERE KILLED',`${scoreLine()}. First to ${CFG.killGoal}.`,'Respawn',()=>{spawn(P);go()})},1500)}
+  if(score[from.team]>=CFG.killGoal&&!over)endMatch(from.team)}}
 let over=false;
 const byKills=(a,b)=>b.kills-a.kills||a.deaths-b.deaths;
-function endMatch(w){over=true;P.alive=false;document.exitPointerLock?.();fire=false;const rows=[...ALL].sort(byKills).map((e,i)=>`${i+1}. ${e.name} — ${e.kills} kills, ${e.deaths} deaths`).join('<br>');
- menu(w.isPlayer?'YOU WIN':`${w.name.toUpperCase()} WINS`,rows,'Play again',()=>{over=false;clearBlood();ALL.forEach(e=>{e.kills=e.deaths=0;e.alive=false});ALL.forEach(spawn);go()})}
+const score={us:0,de:0},scoreLine=()=>`US ${score.us} — ${score.de} GERMAN`;
+function endMatch(w){over=true;P.alive=false;document.exitPointerLock?.();fire=false;
+ const rows=Object.keys(TEAMS).map(t=>`<b>${TEAMS[t].name} ${score[t]}</b>: `+ALL.filter(e=>e.team==t).sort(byKills).map(e=>`${e.name} ${e.kills}/${e.deaths}`).join(', ')).join('<br>');
+ menu(w==P.team?'US WINS':'GERMANS WIN',rows,'Play again',()=>{over=false;score.us=score.de=0;clearBlood();ALL.forEach(e=>{e.kills=e.deaths=0;e.alive=false});ALL.forEach(spawn);go()})}
 function menu(h,p,b,cb){const m=$('msg');m.hidden=false;m.innerHTML=`<h1>${h}</h1><p>${p}</p><button id="go">${b}</button>`;$('go').onclick=cb}
 function go(){$('msg').hidden=true;$('vig').style.opacity=0;if(!touch)R.domElement.requestPointerLock?.()}
 $('go').onclick=()=>{ALL.forEach(spawn);go()};

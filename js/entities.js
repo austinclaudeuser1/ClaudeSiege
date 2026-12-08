@@ -1,9 +1,10 @@
 // entities.js: Soldier models, player + bot entities, player rifle, effects, spawning.
 // ---------- shared soldier model (bots) ----------
 const gm=new THREE.MeshLambertMaterial({color:0x2b2e31}),gm2=new THREE.MeshLambertMaterial({color:0x4a4136});
-const skin=new THREE.MeshLambertMaterial({color:0xc69c7a}),vest=new THREE.MeshLambertMaterial({color:0x2c2f26}),boot=new THREE.MeshLambertMaterial({color:0x222222});
-const CAMO=[0x4b4f3a,0x5c5340,0x3e4a52,0x55503a,0x47533f,0x5a4a44,0x3f4440,0x605a48];
-const BAND=[0xd7262f,0x2f7bd7,0xe0b020,0x9b3fd0,0x20b8a0,0xe06a20,0xe0e0e0,0x60c040];
+const skin=new THREE.MeshLambertMaterial({color:0xc69c7a});
+// the two squads. US: olive drab, tan webbing, round helmet. German: field grey, black leather, flared helmet with a rim
+const TEAMS={us:{name:'US',uni:0x6b6a3a,vest:0xb39a66,helm:0x44502c,boot:0x6e4a2c,band:0x2f7bd7,names:['Miller','Reyes','Doyle','Kowalski','Carter']},
+ de:{name:'GERMAN',uni:0x5d6b70,vest:0x1d1f1e,helm:0x30363a,boot:0x121212,band:0xd7262f,names:['Weber','Fischer','Braun','Vogel','Koch']}};
 // one holder carries both weapon models; setGun shows the equipped one
 function rifle(){const g=new THREE.Group(),long=new THREE.Group(),short=new THREE.Group();g.add(long,short);short.visible=false;g.userData.long=long;g.userData.short=short;
  [[.05,.065,.26,0,.012,-.17,gm],[.044,.13,.065,0,-.08,-.07,gm2],[.006,.02,.01,-.012,.054,-.06,gm],[.006,.02,.01,.012,.054,-.06,gm],[.008,.022,.01,0,.054,-.28,gm]].forEach(([w,h,d,x,y,z,m])=>{const p=new THREE.Mesh(box(w,h,d),m);p.position.set(x,y,z);p.castShadow=true;short.add(p)});
@@ -11,15 +12,16 @@ function rifle(){const g=new THREE.Group(),long=new THREE.Group(),short=new THRE
  .forEach(([w,h,d,x,y,z,m])=>{const p=new THREE.Mesh(box(w,h,d),m);p.position.set(x,y,z);p.castShadow=true;long.add(p);if(m===gm2)g.userData.stock=p});const mz=new THREE.Object3D();mz.position.z=-.78;g.add(mz);g.userData.muzzle=mz;
  const f=new THREE.Mesh(new THREE.ConeGeometry(.06,.22,6),new THREE.MeshBasicMaterial({color:0xffd36b,fog:false}));f.rotation.x=Math.PI/2;f.position.z=-.88;f.visible=false;g.add(f);g.userData.flash=f;return g}
 function setGun(g,w){const p=w=='pistol';g.userData.long.visible=!p;g.userData.short.visible=p;g.userData.muzzle.position.z=p?-.31:-.78;g.userData.flash.position.z=p?-.41:-.88}
-function makeSoldier(ent,i){
- const uni=new THREE.MeshLambertMaterial({color:CAMO[i%8]}),band=new THREE.MeshLambertMaterial({color:BAND[i%8]}),helm=new THREE.MeshLambertMaterial({color:CAMO[(i+3)%8]});
+function makeSoldier(ent){
+ const T_=TEAMS[ent.team],mat=c=>new THREE.MeshLambertMaterial({color:c}),uni=mat(T_.uni),band=mat(T_.band),helm=mat(T_.helm),vest=mat(T_.vest),boot=mat(T_.boot);
  const g=new THREE.Group(),rig=new THREE.Group();g.add(rig);S.add(g);
  const mk=(w,h,d,m,x,y,z,parent,hit,side)=>{const p=new THREE.Mesh(box(w,h,d),m);p.position.set(x,y,z);p.castShadow=true;parent.add(p);if(hit){p.userData={hit,side,ent};ent.parts.push(p)}return p};
  const knees=[];const legs=[-.13,.13].map((x,i)=>{const s=i?'R':'L',l=new THREE.Group(),n=new THREE.Group();l.position.set(x,.85,0);rig.add(l);n.position.y=-.39;l.add(n);knees.push(n);
   mk(.2,.39,.24,uni,0,-.195,0,l,'l',s);mk(.2,.37,.24,uni,0,-.175,0,n,'l',s);mk(.22,.12,.3,boot,0,-.41,-.03,n,'l',s);return l});
  const up=new THREE.Group();up.position.y=.85;rig.add(up);mk(.5,.62,.3,uni,0,.32,0,up,'b');mk(.54,.46,.34,vest,0,.36,0,up,'b');
  const aim=new THREE.Group();aim.position.y=.6;up.add(aim);
- const neck=new THREE.Group();neck.position.y=.13;aim.add(neck);mk(.24,.26,.26,skin,0,.13,0,neck,'h');mk(.3,.13,.31,helm,0,.29,.01,neck,'h');
+ const neck=new THREE.Group();neck.position.y=.13;aim.add(neck);mk(.24,.26,.26,skin,0,.13,0,neck,'h');if(ent.team=='us'){mk(.31,.11,.33,helm,0,.28,.01,neck,'h');mk(.23,.07,.25,helm,0,.36,.01,neck,'h')}
+ else{mk(.3,.15,.31,helm,0,.3,.01,neck,'h');mk(.36,.04,.37,helm,0,.23,.01,neck,'h');mk(.35,.12,.12,helm,0,.2,.14,neck,'h')}
  // arms reaching to the rifle
  // each arm: shoulder pivot at the back end, elbow halfway
  const arm=(x,y,z,len,rx,ry,s)=>{const sh=new THREE.Group(),el=new THREE.Group();sh.rotation.set(rx,ry,0);sh.position.set(0,0,len/2).applyEuler(sh.rotation).add(new THREE.Vector3(x,y,z));aim.add(sh);
@@ -29,14 +31,15 @@ function makeSoldier(ent,i){
  const gun=rifle();gun.position.set(.11,-.12,-.2);aim.add(gun);
  Object.assign(ent,{g,rig,legs,knees,up,aim,neck,arms,gun})}
 // ---------- entities ----------
-const ALL=[];const NAMES=['Kestrel','Nomad','Dune','Hollis','Mako','Rourke','Vance','Sable'];
-function newEnt(name,isPlayer){const e={name,isPlayer,pos:new THREE.Vector3(),vy:0,yaw:0,pitch:0,hp:100,wpn:'rifle',ammo:0,mags:0,other:{wpn:'pistol',ammo:0,mags:0},swapT:0,reloading:0,cd:0,stance:'stand',eye:CFG.eye.stand,crouch:0,prone:0,
+const ALL=[];
+function newEnt(name,isPlayer,team){const e={name,isPlayer,team,slot:0,pos:new THREE.Vector3(),vy:0,yaw:0,pitch:0,hp:100,wpn:'rifle',ammo:0,mags:0,other:{wpn:'pistol',ammo:0,mags:0},swapT:0,reloading:0,cd:0,stance:'stand',eye:CFG.eye.stand,crouch:0,prone:0,
  kills:0,deaths:0,alive:false,respawnT:0,regen:0,parts:[],moving:false,bob:0,recoil:0,det:new Map(),target:null,react:0,err:new THREE.Vector2(),
  stanceT:0,slideT:0,slideDir:new THREE.Vector2(),flipT:0,flipFrom:0,supine:false,sup:0,bodyYaw:0,stuck:0,alert:0,heard:null,skill:.75+Math.random()*.45,scan:0};ALL.push(e);return e}
-const P=newEnt('You',true);
+const P=newEnt('You',true,'us');
 // player uses the same soldier model as the bots (head, arms and rifle hidden in first person)
-makeSoldier(P,7);P.aim.visible=false;
-for(let i=0;i<CFG.bots;i++){const b=newEnt(NAMES[i%8],false);makeSoldier(b,i)}
+makeSoldier(P);P.aim.visible=false;
+// fill both squads with bots; the player takes one US place
+for(const team in TEAMS)for(let i=team==P.team?1:0;i<CFG.teamSize;i++){const b=newEnt(TEAMS[team].names[i],false,team);b.slot=i;makeSoldier(b)}
 const BOTS=ALL.filter(e=>!e.isPlayer);
 // ---------- player weapon ----------
 const gun=rifle();const GUNPOS=new THREE.Vector3(.2,-.19,-.32);const ADSPOS=new THREE.Vector3(0,-.075,-.2);gun.position.copy(GUNPOS);cam.add(gun);gun.traverse(o=>o.castShadow=false);
@@ -47,8 +50,9 @@ function tracer(a,b,col=0xffe08a){const g=new THREE.BufferGeometry().setFromPoin
 function puff(p,col,n=7,sz=.06){for(let i=0;i<n;i++){const m=new THREE.Mesh(box(sz,sz,sz),new THREE.MeshBasicMaterial({color:col,transparent:true}));m.position.copy(p);S.add(m);fx.push({o:m,t:.5,v:new THREE.Vector3(Math.random()-.5,Math.random()*1.2,Math.random()-.5).multiplyScalar(3.5)})}}
 // ---------- spawning ----------
 function loadout(e){const W=CFG.weapons;e.wpn='rifle';e.ammo=W.rifle.mag;e.mags=W.rifle.spare;e.other={wpn:'pistol',ammo:W.pistol.mag,mags:W.pistol.spare};e.swapT=0;setGun(e.isPlayer?gun:e.gun,e.wpn)}
-function spawnPoint(){let best=null,bs=-1;for(let k=0;k<25;k++){const p=new THREE.Vector3((rnd()*2-1)*(H-6),0,(rnd()*2-1)*(H-6));let ok=true;
- for(const b of boxes)if(p.x>b.min.x-1.2&&p.x<b.max.x+1.2&&p.z>b.min.z-1.2&&p.z<b.max.z+1.2&&b.max.y>.2&&b.max.y<20){ok=false;break}if(!ok)continue;
- let m=1e9;for(const e of ALL)if(e.alive)m=Math.min(m,e.pos.distanceTo(p));if(m>bs){bs=m;best=p}}return best||new THREE.Vector3(0,0,-H+5)}
-function spawn(e){e.vault=null;e.perch=null;e.perchT=3+Math.random()*10;e.pos.copy(spawnPoint());e.vy=0;e.hp=100;loadout(e);e.reloading=0;e.stance='stand';e.alive=true;e.det.clear();e.target=null;e.alert=0;e.heard=null;e.recoil=0;e.cd=0;e.regen=0;
+// US holds the north end of town, the Germans the south end
+const baseZ=team=>(team=='us'?-1:1)*(H-7);
+function spawnPoint(team){let best=null,bs=-1;for(let k=0;k<60;k++){const p=new THREE.Vector3((rnd()*2-1)*18,0,baseZ(team)+(rnd()*2-1)*4);if(!isFree(p.x,p.z))continue;
+ let m=1e9;for(const e of ALL)if(e.alive)m=Math.min(m,e.pos.distanceTo(p)*(e.team==team?4:1));m=Math.min(m,12)+Math.random();if(m>bs){bs=m;best=p}}return best||new THREE.Vector3(0,0,baseZ(team))}
+function spawn(e){e.vault=null;e.perch=null;e.perchT=3+Math.random()*10;e.alive=false;e.pos.copy(spawnPoint(e.team));e.vy=0;e.hp=100;loadout(e);e.reloading=0;e.stance='stand';e.alive=true;e.det.clear();e.target=null;e.alert=0;e.heard=null;e.recoil=0;e.cd=0;e.regen=0;
  e.yaw=Math.atan2(e.pos.x,e.pos.z);e.pitch=0;e.bodyYaw=e.yaw;e.slideT=0;e.flipT=0;if(e.isPlayer)aiming=false;e.supine=false;e.sup=0;e.crouch=e.prone=0;resetBrain(e);resetBody(e);clearWounds(e);if(e.g){e.g.visible=true;e.rig.rotation.set(0,0,0);e.legs.forEach(l=>l.rotation.set(0,0,0))}}
