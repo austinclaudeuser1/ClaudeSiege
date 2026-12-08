@@ -4,9 +4,9 @@ const tmp=new THREE.Vector3();
 const angWrap=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
 const rand=(a,b)=>a+Math.random()*(b-a);
 const yawTo=(b,p)=>Math.atan2(-(p.x-b.pos.x),-(p.z-b.pos.z));
-function resetBrain(e){Object.assign(e,{dest:null,path:[],wait:0,threat:null,threatT:0,hurtT:0,peeking:false,peekT:0,lowT:0,prevX:e.pos.x,prevZ:e.pos.z,peekSpot:null,cover:null,watch:0,watchT:0,overwatch:rand(1,4),strafe:1,strafeT:0,fightT:0,repath:0,stuck:0})}
+function resetBrain(e){Object.assign(e,{dest:null,path:[],wait:0,threat:null,threatT:0,hurtT:0,flinch:0,peeking:false,peekT:0,lowT:0,prevX:e.pos.x,prevZ:e.pos.z,peekSpot:null,cover:null,watch:0,watchT:0,overwatch:rand(1,4),strafe:1,strafeT:0,fightT:0,repath:0,stuck:0})}
 // shot at: remember where it came from and get to cover right away
-function botHurt(b,from){if(b.moving&&b.stance=='stand'&&onGround(b)&&Math.random()<.5)botSlide(b);b.threat=from.pos.clone();b.threatT=7;b.hurtT=2.5;b.heard=b.threat.clone();b.alert=3;b.cover=null;b.dest=null;b.peeking=false;b.peekT=rand(.5,1.2);b.wait=0}
+function botHurt(b,from){if(b.moving&&b.stance=='stand'&&onGround(b)&&Math.random()<.5)botSlide(b);b.threat=from.pos.clone();b.threatT=7;b.hurtT=2.5;b.flinch=.35;b.heard=b.threat.clone();b.alert=3;b.cover=null;b.dest=null;b.peeking=false;b.peekT=rand(.5,1.2);b.wait=0}
 // same slide as the player, along the way the bot is running, only if there is room
 function botSlide(b){const dx=b.pos.x-b.prevX,dz=b.pos.z-b.prevZ,l=Math.hypot(dx,dz);if(l<.01)return;
  if(!walkLine(b.pos.x,b.pos.z,b.pos.x+dx/l*5,b.pos.z+dz/l*5))return;slide(b,dx/l,dz/l);b.lowT=CFG.slideTime+rand(.5,.8)}
@@ -49,7 +49,7 @@ function botThink(b,dt){
  if(best!==b.target){if(best){b.react=.22+Math.random()*.25/b.skill;b.err.set((Math.random()-.5)*.35,(Math.random()-.5)*.2).multiplyScalar(1+bd/40)}
   else{b.dest=null;b.wait=rand(.2,.8)}
   b.target=best;b.peekSpot=null;b.fightT=rand(.8,1.6)}
- b.threatT-=dt;b.hurtT-=dt;b.alert-=dt;if(b.threatT<=0)b.threat=null;if(b.alert<=0)b.heard=null;
+ b.threatT-=dt;b.hurtT-=dt;b.flinch-=dt;b.alert-=dt;if(b.threatT<=0)b.threat=null;if(b.alert<=0)b.heard=null;
  const holding=inZone(b.pos),rival=zone.inside.find(o=>o!==b),urgent=ALL.some(o=>o!==b&&o.holdT>CFG.holdGoal*.7&&o===zone.holder);
  let dir=null,sprint=false,stance='stand';
  if(b.target){const t=b.target;b.threat=t.pos.clone();b.threatT=7;
@@ -57,9 +57,9 @@ function botThink(b,dt){
   // aim error settles over time, gets bigger when target moves or bot moves
   b.err.multiplyScalar(Math.exp(-dt*2.2*b.skill));if(t.moving)b.err.x+=(Math.random()-.5)*dt*.15;
   let wantYaw=Math.atan2(-dx,-dz)+b.err.x,wantPitch=Math.atan2(dy,hd)+b.err.y;
-  const wa=(b.stance=='prone'?.3:b.stance=='crouch'?.6:1)*(b.moving?2.6:1)*(1+(1-Math.max(0,b.hp)/100)*1.5)*.0045*CFG.wobble*CFG.adsWobble/b.skill,pt=performance.now()/1000+b.skill*17;
-  wantYaw+=(Math.sin(pt*1.9)+Math.sin(pt*4.1)*.5)*wa;wantPitch+=(Math.sin(pt*1.5+1)+Math.sin(pt*3.7)*.5)*wa*.8;
-  turnTo(b,wantYaw,dt,5);b.pitch+=Math.max(-5*dt,Math.min(5*dt,wantPitch-b.pitch));
+  // a hit knocks the aim off: a moment before they can fight it, then they drag it back onto the target
+  const grip=5*Math.max(0,Math.min(1,1-b.flinch/.2));
+  turnTo(b,wantYaw,dt,grip);b.pitch+=Math.max(-grip*dt,Math.min(grip*dt,wantPitch-b.pitch));
   dryCheck(b);
   // get behind something, then alternate between hiding and peeking
   b.fightT-=dt;
@@ -78,8 +78,8 @@ function botThink(b,dt){
   b.react-=dt;
   // full auto at the player's fire rate; like you, no shooting while sprinting
   if(sprint&&hd>12)turnTo(b,Math.atan2(-dir.x,-dir.z),dt,14);else sprint=false;
-  if(!sprint&&b.react<=0&&(b.flipT<=0||b.rolling)&&!reeling(b)&&b.reloading<=0&&b.swapT<=0&&b.cd<=0&&b.ammo>0&&Math.abs(angWrap(wantYaw-b.yaw))<.12&&clear(eye,c)){
-   const d=new THREE.Vector3(-Math.sin(b.yaw)*Math.cos(b.pitch),Math.sin(b.pitch),-Math.cos(b.yaw)*Math.cos(b.pitch));
+  if(!sprint&&b.react<=0&&(b.flipT<=0||b.rolling)&&!reeling(b)&&b.reloading<=0&&b.swapT<=0&&b.cd<=0&&b.ammo>0&&Math.abs(angWrap(wantYaw-b.yaw))<.3&&clear(eye,c)){
+   const sw=sway(b,performance.now()/1000+b.skill*17,1),y=b.yaw+sw.yaw,p=b.pitch+sw.pitch,d=new THREE.Vector3(-Math.sin(y)*Math.cos(p),Math.sin(p),-Math.cos(y)*Math.cos(p));
    const spread=(b.stance=='prone'?.004:b.stance=='crouch'?.008:.014)+(b.moving?.012:0)+b.recoil*.00045+.015/b.skill;shoot(b,eye,d,spread);
    b.pitch+=.0036;b.yaw+=(Math.random()-.5)*.0018}
  }else{

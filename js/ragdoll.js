@@ -37,6 +37,13 @@ function applyJoints(e){const j=e.j,live=!e.dead,cl=(v,m)=>Math.max(-m,Math.min(
   e.legs[i].rotation.x+=j['hip'+n].x+.9*st*hurt+fl*(i?1.2:.7);e.knees[i].rotation.x=Math.min(0,j['kn'+n].x)-1.7*st*hurt-fl*.8});
  if(live){e.rig.rotation.x+=cl(j.tipX.x,.45)*(1-e.prone);e.rig.rotation.z+=(cl(j.tipZ.x,.45)-.3*s*st)*(1-e.prone);e.rig.position.y-=.22*st}
  e.gun.rotation.set((j.shL.x+j.shR.x)*.4+.8*fl-.5*st,(j.elR.x-j.elL.x)*.3,.4*wob)}
+// where the gun really points compared to where you're aiming: wobble, walk bob, hit flinch, stumble and fall.
+// The player's view and the bots' bullets both use this. ads: 0 = hip, 1 = sighted. t: seconds.
+function sway(e,t,ads){const mv=e.moving?1:0,sf=e.spr?1.8:1,stf=e.stance=='prone'?.35:e.stance=='crouch'?.65:1,hurt=1+(1-Math.max(0,e.hp)/100)*1.5,wa=stf*hurt*(mv?(e.spr?.011:.006):.0028)*CFG.wobble*(1+(CFG.adsWobble-1)*ads);
+ const wy=(Math.sin(t*1.3)+Math.sin(t*2.9+1.7)*.6)*wa,wp=(Math.sin(t*1.1+.5)+Math.sin(t*3.3)*.5)*wa*.8+Math.sin(e.bob)*.007*mv*sf*stf;
+ if(!e.j)return{pitch:wp,yaw:wy,wy}; // not spawned yet
+ const j=e.j,st=e.stumbleT>0?Math.sin(Math.PI*e.stumbleT/STUMBLE):0,fq=e.fallT>0?Math.sin(Math.PI*(1-e.fallT/FALL)):0;
+ return{pitch:wp+(j.neckX.x+j.lean.x+j.tipX.x)*.35-st*.35+fq*.9,yaw:wy+j.twist.x*.25,wy}}
 // knocked over backwards: topple from the feet, speeding up, until flat on your back
 function fallPose(e){if(!(e.fallT>0))return;const q=1-e.fallT/FALL,p=q*q;e.prone=e.sup=p;
  e.g.rotation.y=e.yaw;e.rig.rotation.set(Math.PI/2*p,0,0);e.rig.position.set(0,.22*p+.35*Math.sin(Math.PI*q),-.9*p);
