@@ -14,7 +14,7 @@ Read only the file you need. Every file starts with a one-line comment saying wh
 | `js/nav.js` | bot pathfinding grid, cover spots, line-of-sight test |
 | `js/zone.js` | center zone: marker, scoring, HUD status |
 | `js/entities.js` | soldier/rifle models, entity objects, effects, spawning |
-| `js/ragdoll.js` | bullet reactions: sprung joints, stumble, leg knockdown, death collapse |
+| `js/ragdoll.js` | bullet reactions: sprung joints, stumble, leg knockdown, death ragdoll physics |
 | `js/minimap.js` | round minimap: cover, center, recent gunfire |
 | `js/settings.js` | controls editor (button positions/sizes, look speed); defaults are `CONTROLS` in config.js |
 | `js/input.js` | keyboard/mouse/touch, crouch→prone button |
