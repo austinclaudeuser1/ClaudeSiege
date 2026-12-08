@@ -22,8 +22,10 @@ function moveBody(e,mx,mz,sprint,dt){
  if(e.slideT>0){sp=CFG.slideSpeed*(e.slideT/CFG.slideTime)*woundSlow(e)*dt;e.slideT-=dt;e.pos.x+=e.slideDir.x*sp;e.pos.z+=e.slideDir.y*sp;
   if(e.slideT<=CFG.rollEarly&&e.slideT+dt>CFG.rollEarly){e.flipT=CFG.flipTime;e.flipFrom=e.bodyYaw}}
  else{e.pos.x+=(mx*cs+mz*sn)*sp;e.pos.z+=(-mx*sn+mz*cs)*sp}
- collide(e.pos,.35,e.pos.y,e.pos.y+e.eye);
- const gy=groundAt(e.pos.x,e.pos.z,e.pos.y);e.vy-=14*dt;e.pos.y+=e.vy*dt;if(e.pos.y<=gy){e.pos.y=gy;e.vy=0}
+ const low=e.stance!='stand'&&e.eye<1.3;collide(e.pos,.35,e.pos.y,e.pos.y+e.eye,low);
+ const gy=groundAt(e.pos.x,e.pos.z,e.pos.y,low);
+ if(low&&gy>e.pos.y+.4){e.pos.y=Math.min(gy,e.pos.y+4*dt);e.vy=0;e.vault=gy} // hauling yourself onto a sill
+ else{e.vy-=14*dt;e.pos.y+=e.vy*dt;if(e.pos.y<=gy){e.pos.y=gy;e.vy=0;if(e.vault!=null&&gy<e.vault-.5){e.vault=null;e.stance='stand';e.supine=false;e.slideT=e.flipT=0}}} // dropped out of a window: land on your feet
  const moved=Math.hypot(e.pos.x-ox,e.pos.z-oz);e.moving=moved>.3*dt;e.bob+=moved*2.2;if(!(e.fallT>0))e.eye+=(CFG.eye[e.stance]-e.eye)*Math.min(1,dt*10);return moved/Math.max(sp,1e-6)}
 // ---------- combat ----------
 const ray=new THREE.Raycaster();let hitList=[];
@@ -58,11 +60,12 @@ function damage(v,n,from,h){if(!v.alive||v.invT>0)return false;v.invT=CFG.hitGra
  if(v.hp<=0){v.alive=false;v.deaths++;from.kills++;v.respawnT=8;die(v,h);
   if(v.isPlayer){document.exitPointerLock?.();fire=false;const d=v.dead;d.view={p:cam.position.clone(),q:cam.quaternion.clone()};
    // let the collapse play out before the menu
-   setTimeout(()=>{if(!over&&P.dead===d)menu('YOU WERE KILLED',`You have held the center for ${Math.floor(P.holdT)}s.`,'Respawn',()=>{spawn(P);go()})},1500)}}}
+   setTimeout(()=>{if(!over&&P.dead===d)menu('YOU WERE KILLED',`You have ${P.kills} of ${CFG.killGoal} kills.`,'Respawn',()=>{spawn(P);go()})},1500)}
+  if(from.kills>=CFG.killGoal&&!over)endMatch(from)}}
 let over=false;
-const byHold=(a,b)=>b.holdT-a.holdT||b.kills-a.kills||a.deaths-b.deaths;
-function endMatch(w){over=true;P.alive=false;document.exitPointerLock?.();fire=false;const rows=[...ALL].sort(byHold).map((e,i)=>`${i+1}. ${e.name} — ${Math.floor(e.holdT)}s, ${e.kills} kills, ${e.deaths} deaths`).join('<br>');
- menu(w.isPlayer?'YOU WIN':`${w.name.toUpperCase()} WINS`,rows,'Play again',()=>{over=false;ALL.forEach(e=>{e.kills=e.deaths=e.holdT=0;e.alive=false});ALL.forEach(spawn);go()})}
+const byKills=(a,b)=>b.kills-a.kills||a.deaths-b.deaths;
+function endMatch(w){over=true;P.alive=false;document.exitPointerLock?.();fire=false;const rows=[...ALL].sort(byKills).map((e,i)=>`${i+1}. ${e.name} — ${e.kills} kills, ${e.deaths} deaths`).join('<br>');
+ menu(w.isPlayer?'YOU WIN':`${w.name.toUpperCase()} WINS`,rows,'Play again',()=>{over=false;ALL.forEach(e=>{e.kills=e.deaths=0;e.alive=false});ALL.forEach(spawn);go()})}
 function menu(h,p,b,cb){const m=$('msg');m.hidden=false;m.innerHTML=`<h1>${h}</h1><p>${p}</p><button id="go">${b}</button>`;$('go').onclick=cb}
 function go(){$('msg').hidden=true;$('vig').style.opacity=0;if(!touch)R.domElement.requestPointerLock?.()}
 $('go').onclick=()=>{ALL.forEach(spawn);go()};

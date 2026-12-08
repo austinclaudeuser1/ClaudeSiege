@@ -25,7 +25,6 @@ function update(dt,t){
  for(const e of ALL){e.invT-=dt;e.cd-=dt;e.swapT-=dt;e.recoil=Math.max(0,e.recoil-dt*12);if(e.reloading>0){e.reloading-=dt;if(e.reloading<=0){e.ammo=gunOf(e).mag;e.mags--}}
   if(e.alive)bodyStep(e,dt);
   else if(!e.isPlayer&&!over){e.respawnT-=dt;if(e.respawnT<=0)spawn(e)}}
- updateZone(dt);
  for(const b of BOTS){if(b.alive)botThink(b,dt);if(b.alive||b.respawnT>0){b.g.visible=b.alive||b.respawnT>1.5;b.alive?pose(b,dt):corpse(b,dt)}}
  if(P.alive)pose(P,dt);else corpse(P,dt);
  // aim down sights: 2x zoom while firing, gun lifts to the eye
@@ -55,9 +54,9 @@ const ICON={rifle:'<svg viewBox="0 0 64 28"><path d="M2 10h14l3-3h25v3h18v3H46v4
  pistol:'<svg viewBox="0 0 64 28"><path d="M13 5h40v8H35l-1 4h-7l-2 10H14l4-14h-5z"/></svg>'};
 let hudWpn='';
 function updateHud(){
- const lb=[...ALL].sort(byHold),rank=lb.indexOf(P)+1,sec=e=>Math.floor(e.holdT)+'s';
+ const lb=[...ALL].sort(byKills),rank=lb.indexOf(P)+1,sec=e=>e.kills;
  $('lb').innerHTML=lb.filter(e=>e!==P).slice(0,3).map(e=>`<span>${lb.indexOf(e)+1}. ${e.name} <b>${sec(e)}</b></span>`).join('')+`<span class="me">#${rank} You <b>${sec(P)}</b></span>`;
- $('status').innerHTML=zoneText();
+ $('status').textContent=`FIRST TO ${CFG.killGoal} KILLS`;
  $('ammo').innerHTML=(P.reloading>0?'<b class="warn">RELOADING</b>':`<b${P.ammo?'':' class="warn"'}>${P.ammo}<i>/${gunOf(P).mag}</i></b>`)+`<small>${P.mags} MAG${P.mags==1?'':'S'} LEFT</small>`;
  if(hudWpn!=P.wpn){hudWpn=P.wpn;$('w1').innerHTML=ICON[P.wpn];$('w2').innerHTML=ICON[P.other.wpn]}}
 let last=performance.now();function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!editing)update(dt,now/1000);R.render(S,cam);requestAnimationFrame(loop)}
