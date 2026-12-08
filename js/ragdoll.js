@@ -1,10 +1,10 @@
 // ragdoll.js: Bullet reactions: sprung joints, aim knock, stumble, knockdown, death collapse.
 // All angles are offsets added on top of the normal pose.
 const STUMBLE=1,FALL=.65;
-// mid-stumble or mid-fall: can't be hurt and can't shoot
+// mid-stumble or mid-fall: can't shoot
 const reeling=e=>e.fallT>0||e.stumbleT>0;
 const JOINTS=['tipX','tipZ','neckX','neckZ','lean','roll','twist','shL','shR','elL','elR','hipL','hipR','knL','knR'];
-function resetBody(e){e.j={};for(const n of JOINTS)e.j[n]={x:0,v:0,to:0};Object.assign(e,{fallT:0,down:false,rolling:false,stumbleT:0,stumbleS:1,kickY:0,kickP:0,dead:null})}
+function resetBody(e){e.j={};for(const n of JOINTS)e.j[n]={x:0,v:0,to:0};Object.assign(e,{fallT:0,down:false,rolling:false,stumbleT:0,stumbleS:1,invT:0,kickY:0,kickP:0,dead:null})}
 const kick=(e,n,v)=>e.j[n].v+=v;
 // h: {part:'h'|'b'|'a'|'l', side:'L'|'R', dir: world bullet direction, power}
 function hitReact(e,h){
@@ -23,7 +23,7 @@ function legHit(e,hpBefore,side){if(e.stance=='prone')return;
 // advance springs and the aim knock
 function bodyStep(e,dt){
  const dead=!!e.dead,k=dead?14:55,c=dead?4:7;
- for(const n of JOINTS){const j=e.j[n];j.v+=((j.to-j.x)*k-j.v*c)*dt;j.x=Math.max(-2,Math.min(2,j.x+j.v*dt))}
+ for(const n of JOINTS){const j=e.j[n];j.v+=((j.to-j.x)*k-j.v*(dead&&n.startsWith('neck')?8:c))*dt;j.x=Math.max(-2,Math.min(2,j.x+j.v*dt))}
  if(dead)return;
  if(e.fallT<=0&&e.flipT<=0)e.rolling=false;
  e.yaw+=e.kickY*dt;e.pitch=Math.max(-1.45,Math.min(1.45,e.pitch+e.kickP*dt));const f=Math.exp(-10*dt);e.kickY*=f;e.kickP*=f;
@@ -56,7 +56,8 @@ function die(e,h){
 function corpse(e,dt){const D=e.dead;if(!D)return;D.t=Math.min(1,D.t+dt/.7);
  const sp=3*(1-D.t)*dt;e.pos.x+=D.push.x*sp;e.pos.z+=D.push.z*sp;collide(e.pos,.35,e.pos.y,e.pos.y+1);
  const gy=groundAt(e.pos.x,e.pos.z,e.pos.y);e.pos.y=Math.max(gy,e.pos.y-6*dt);e.g.position.copy(e.pos);bodyStep(e,dt);const k=D.t*D.t;
- if(!D.flat){e.rig.rotation.x=D.from.x+(D.x-D.from.x)*k;e.rig.rotation.z=D.from.z+(D.z-D.from.z)*k;e.rig.position.y=D.from.y+((D.back<0?.36:.18)-D.from.y)*k}
+ if(D.flat)e.rig.position.y=D.from.y+(Math.min(D.from.y,.22)-D.from.y)*k;
+ else{e.rig.rotation.x=D.from.x+(D.x-D.from.x)*k;e.rig.rotation.z=D.from.z+(D.z-D.from.z)*k;e.rig.position.y=D.from.y+((D.back<0?.36:.18)-D.from.y)*k}
  const buckle=D.flat?0:Math.sin(Math.PI*D.t);
  e.legs.forEach(l=>l.rotation.x=buckle*.7);applyJoints(e);e.knees.forEach(n=>n.rotation.x-=buckle*1.3);
- e.aim.rotation.x*=Math.exp(-6*dt)}
+ e.aim.rotation.x*=Math.exp(-6*dt);e.aim.position.z*=Math.exp(-6*dt)}

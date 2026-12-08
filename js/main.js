@@ -1,6 +1,12 @@
 // main.js: Per-frame update loop, camera, leaderboard and HUD.
 // ---------- main update ----------
 let zoom=1,lastYaw=0,lastPitch=0,glY=0,glP=0;const angW=a=>Math.atan2(Math.sin(a),Math.cos(a));
+// dead: no more control, the view is the model's own face. A short blend hides the handover.
+function deathCam(dt){const D=P.dead,q=P.neck.getWorldQuaternion(new THREE.Quaternion()),p=P.neck.localToWorld(new THREE.Vector3(0,.15,-.14));
+ if(!D.cam){D.cam={t:0,q:q.clone().invert().multiply(D.view.q),p:D.view.p.clone().sub(p)}}
+ const c=D.cam;c.t=Math.min(1,c.t+dt/.18);
+ cam.quaternion.copy(q).multiply(c.q.clone().slerp(new THREE.Quaternion(),c.t));cam.position.copy(p).addScaledVector(c.p,1-c.t);
+ cam.position.y=Math.max(cam.position.y,groundAt(cam.position.x,cam.position.z,P.pos.y+.1)+.08)}
 function update(dt,t){
  sky.material.uniforms.t.value=t;
  for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t-=dt;if(f.v){f.v.y-=9*dt;f.o.position.addScaledVector(f.v,dt);f.o.material.opacity=f.t*2}else f.o.material.opacity=f.t/f.max*.85;if(f.t<=0){S.remove(f.o);f.o.geometry.dispose();fx.splice(i,1)}}
@@ -16,7 +22,7 @@ function update(dt,t){
   if(fire&&(gunOf(P).auto||!P.trigger)&&(P.flipT<=0||P.rolling)&&!reeling(P)&&P.swapT<=0&&P.cd<=0&&P.reloading<=0&&P.ammo>0){P.trigger=true;const o=cam.getWorldPosition(new THREE.Vector3()),d=new THREE.Vector3();cam.getWorldDirection(d);
    shoot(P,o,d,((P.stance=='prone'?.004:P.stance=='crouch'?.008:.014)+(P.moving?.012:0))*(zoom>1.5?1:3.5)+P.recoil*.00045);P.pitch+=.0036;P.yaw+=(Math.random()-.5)*.0018;gun.position.z=gun.position.z+.018;flashL.intensity=2.5;setTimeout(()=>flashL.intensity=0,45)}}
  // everyone: timers, regen, respawn
- for(const e of ALL){e.cd-=dt;e.swapT-=dt;e.recoil=Math.max(0,e.recoil-dt*12);if(e.reloading>0){e.reloading-=dt;if(e.reloading<=0){e.ammo=gunOf(e).mag;e.mags--}}
+ for(const e of ALL){e.invT-=dt;e.cd-=dt;e.swapT-=dt;e.recoil=Math.max(0,e.recoil-dt*12);if(e.reloading>0){e.reloading-=dt;if(e.reloading<=0){e.ammo=gunOf(e).mag;e.mags--}}
   if(e.alive)bodyStep(e,dt);
   else if(!e.isPlayer&&!over){e.respawnT-=dt;if(e.respawnT<=0)spawn(e)}}
  updateZone(dt);
@@ -28,14 +34,14 @@ function update(dt,t){
  const ads=Math.max(0,Math.min(1,zoom-1));$('cross').style.opacity=1-Math.min(1,ads*3);
  // camera + weapon
  const arch=Math.sin(Math.PI*flipAt(P)),fw=.22*(1-P.prone);let ho=P.prone*.7;
- // dead: the view drops with the body
- const dk=P.dead?P.dead.t*P.dead.t:0,hy=P.pos.y+P.eye+(.2-P.eye)*dk;gun.visible=!P.dead;while(ho>.05&&!los(P.pos.x,hy,P.pos.z,P.pos.x-Math.sin(P.bodyYaw)*(ho+.2),hy,P.pos.z-Math.cos(P.bodyYaw)*(ho+.2)))ho-=.1;
+ const hy=P.pos.y+P.eye;gun.visible=!P.dead;while(ho>.05&&!los(P.pos.x,hy,P.pos.z,P.pos.x-Math.sin(P.bodyYaw)*(ho+.2),hy,P.pos.z-Math.cos(P.bodyYaw)*(ho+.2)))ho-=.1;
  cam.position.set(P.pos.x-Math.sin(P.bodyYaw)*ho-Math.sin(P.yaw)*fw,hy+arch*.35+Math.sin(P.bob)*.04,P.pos.z-Math.cos(P.bodyYaw)*ho-Math.cos(P.yaw)*fw);const mv=P.moving?1:0,sf=P.spr?1.8:1,stf=P.stance=='prone'?.35:P.stance=='crouch'?.65:1,hurt=1+(1-Math.max(0,P.hp)/100)*1.5,wa=stf*hurt*(mv?(P.spr?.011:.006):.0028)*CFG.wobble*(1+(CFG.adsWobble-1)*ads);
  const wy=(Math.sin(t*1.3)+Math.sin(t*2.9+1.7)*.6)*wa,wp=(Math.sin(t*1.1+.5)+Math.sin(t*3.3)*.5)*wa*.8+Math.sin(P.bob)*.007*mv*sf*stf;
  const jx=n=>P.j?P.j[n].x:0; // hits throw the view around
  const stk=P.stumbleT>0&&!P.dead?P.stumbleT/STUMBLE:0,st=Math.sin(Math.PI*stk),fq=P.fallT>0&&!P.dead?Math.sin(Math.PI*(1-P.fallT/FALL)):0;
  cam.position.y-=st*.45;
- cam.rotation.set(P.pitch+wp+(jx('neckX')+jx('lean')+jx('tipX'))*.35-st*.35+fq*.9+(P.dead?P.dead.back*dk*.7:0),P.yaw+wy+jx('twist')*.25,Math.sin(P.bob*.5)*.014*mv*sf*stf+wy*.4+arch*.18+(jx('roll')+jx('neckZ')+jx('tipZ'))*.35-st*.3*(P.stumbleS||1)+Math.sin(stk*14)*st*.1+fq*.25+dk*.6,'YXZ');sky.position.copy(cam.position);
+ cam.rotation.set(P.pitch+wp+(jx('neckX')+jx('lean')+jx('tipX'))*.35-st*.35+fq*.9,P.yaw+wy+jx('twist')*.25,Math.sin(P.bob*.5)*.014*mv*sf*stf+wy*.4+arch*.18+(jx('roll')+jx('neckZ')+jx('tipZ'))*.35-st*.3*(P.stumbleS||1)+Math.sin(stk*14)*st*.1+fq*.25,'YXZ');
+ if(P.dead)deathCam(dt);sky.position.copy(cam.position);
  const rl=P.reloading>0?Math.sin((1-P.reloading/gunOf(P).reload)*Math.PI):P.swapT>0?Math.sin(P.swapT/CFG.swapTime*Math.PI):0;
  gun.userData.stock.visible=ads<.4;const bw=1-ads*.9,gx=GUNPOS.x+(ADSPOS.x-GUNPOS.x)*ads,gy=GUNPOS.y+(ADSPOS.y-GUNPOS.y)*ads,gz=GUNPOS.z+(ADSPOS.z-GUNPOS.z)*ads;
  gun.position.x+=(gx+Math.cos(P.bob*.5)*.012*bw-gun.position.x)*.3;gun.position.y+=(gy+Math.abs(Math.sin(P.bob*.5))*.012*bw-rl*.15-arch*.25-gun.position.y)*.3;gun.position.z+=(gz-gun.position.z)*.25;const lyd=Math.max(-.08,Math.min(.08,angW(P.yaw-lastYaw))),lpd=Math.max(-.08,Math.min(.08,P.pitch-lastPitch));lastYaw=P.yaw;lastPitch=P.pitch;glY+=(lyd*1.2-glY)*.2;glP+=(lpd*1.2-glP)*.2;

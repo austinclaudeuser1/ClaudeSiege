@@ -42,12 +42,13 @@ function shoot(e,origin,dir,spread){e.cd=60/gunOf(e).rpm;e.ammo--;e.recoil=Math.
   if(v){const head=h.object.userData.hit=='h';const u=h.object.userData;damage(v,head?gunOf(e).head:u.hit=='b'?gunOf(e).body:gunOf(e).limb,e,{part:u.hit,side:u.side,dir,power:e.wpn=='pistol'?.7:1})!==false&&puff(h.point,0x9b1c1c,8)}
   else puff(h.point,h.object==ground?0x7a6a4a:0xbbbbbb,5,.05)}
  dryCheck(e)}
-function damage(v,n,from,h){if(!v.alive||reeling(v))return false;const before=v.hp;v.hp-=n;v.regen=5;
+function damage(v,n,from,h){if(!v.alive||v.invT>0)return false;v.invT=CFG.hitGrace; // split second of safety to react
+ const before=v.hp;v.hp-=n;v.regen=5;
  hitReact(v,h);if(v.hp>0&&h.part=='l')legHit(v,before,h.side);
  if(!v.isPlayer){v.det.set(from,Math.max(v.det.get(from)||0,.8));botHurt(v,from)}
  else{$('vig').style.opacity=.9;setTimeout(()=>$('vig').style.opacity=Math.max(0,(60-P.hp)/80),160)}
  if(v.hp<=0){v.alive=false;v.deaths++;from.kills++;v.respawnT=8;die(v,h);
-  if(v.isPlayer){document.exitPointerLock?.();fire=false;const d=v.dead;
+  if(v.isPlayer){document.exitPointerLock?.();fire=false;const d=v.dead;d.view={p:cam.position.clone(),q:cam.quaternion.clone()};
    // let the collapse play out before the menu
    setTimeout(()=>{if(!over&&P.dead===d)menu('YOU WERE KILLED',`You have held the center for ${Math.floor(P.holdT)}s.`,'Respawn',()=>{spawn(P);go()})},1500)}}}
 let over=false;
