@@ -19,11 +19,12 @@ function hitReact(e,h){
 function legHit(e,hpBefore,side){if(e.stance=='prone')return;
  if(hpBefore>90){e.stumbleT=STUMBLE;e.stumbleS=side=='L'?-1:1;return}
  e.stance='prone';e.supine=true;e.slideT=0;e.flipT=0;e.fallT=FALL;e.stumbleT=0;e.vy=Math.min(e.vy,0);e.bodyYaw=e.yaw+Math.PI;
- if(!e.isPlayer){e.down=true;e.lowT=FALL+Math.random()*1.4}}
+ e.down=true;if(!e.isPlayer)e.lowT=FALL+Math.random()*1.4}
 // advance springs and the aim knock
 function bodyStep(e,dt){
  for(const n of JOINTS){const j=e.j[n];j.v+=((j.to-j.x)*55-j.v*7)*dt;j.x=Math.max(-2,Math.min(2,j.x+j.v*dt))}
  e.yaw+=e.kickY*dt;e.pitch=Math.max(-1.45,Math.min(1.45,e.pitch+e.kickP*dt));const f=Math.exp(-10*dt);e.kickY*=f;e.kickP*=f;
+ if(e.down&&e.fallT<=0&&e.flipT<=0)e.down=false;
  e.stumbleT=Math.max(0,e.stumbleT-dt)}
 function applyJoints(e){const j=e.j,cl=(v,m)=>Math.max(-m,Math.min(m,v));
  // stumble: knees give out, body folds over and lurches toward the hurt leg, arms flail

@@ -107,8 +107,8 @@ function botThink(b,dt){
   if(sprint&&dir)turnTo(b,Math.atan2(-dir.x,-dir.z),dt,14)}
  b.stance=dir?'stand':stance; // on the move they run upright; crouch and prone are for holding still
  // sliding, rolling over and the moment after: stay down
- b.lowT-=dt;if(b.down&&b.lowT<=0){b.down=false;b.fallT=b.flipT=0;b.supine=false} // get up, even mid hip-heist
- if(b.slideT>0||b.flipT>0||b.lowT>0){b.stance='prone';dir=null;sprint=false}
+ b.lowT-=dt;
+ if(b.down||b.slideT>0||b.flipT>0||b.lowT>0){b.stance='prone';dir=null;sprint=false}
  // sometimes slide into cover at the end of a sprint
  if(sprint&&dir&&b.dest){const d=Math.hypot(b.dest.x-b.pos.x,b.dest.z-b.pos.z);if(d>4&&d<5.5&&b.path.length<2&&Math.random()<dt*8)botSlide(b)}
  b.prevX=b.pos.x;b.prevZ=b.pos.z;
