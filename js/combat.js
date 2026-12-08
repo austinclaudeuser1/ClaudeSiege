@@ -42,8 +42,8 @@ function shoot(e,origin,dir,spread){e.cd=60/gunOf(e).rpm;e.ammo--;e.recoil=Math.
  for(const b of BOTS)if(b!==e&&b.alive&&b.pos.distanceTo(e.pos)<55&&!b.target){b.heard=e.pos.clone().add(new THREE.Vector3((Math.random()-.5)*6,0,(Math.random()-.5)*6));b.alert=3}
  if(h){const v=h.object.userData.ent;
   if(v){const u=h.object.userData,info={part:u.hit,side:u.side,dir,power:e.wpn=='pistol'?.7:1};
-   if(v.dead){shootCorpse(v,h.point,info);puff(h.point,0x9b1c1c,8)}
-   else damage(v,hitDamage(v,h,gunOf(e),dir),e,info)!==false&&puff(h.point,0x9b1c1c,8)}
+   if(v.dead){shootCorpse(v,h.point,info);bleed(v,h,dir)}
+   else damage(v,hitDamage(v,h,gunOf(e),dir),e,info)!==false&&bleed(v,h,dir)}
   else puff(h.point,h.object==ground?0x7a6a4a:0xbbbbbb,5,.05)}
  dryCheck(e)}
 // how much a bullet takes off, by where it landed and which way it was travelling
@@ -65,7 +65,7 @@ function damage(v,n,from,h){if(!v.alive||v.invT>0)return false;v.invT=CFG.hitGra
 let over=false;
 const byKills=(a,b)=>b.kills-a.kills||a.deaths-b.deaths;
 function endMatch(w){over=true;P.alive=false;document.exitPointerLock?.();fire=false;const rows=[...ALL].sort(byKills).map((e,i)=>`${i+1}. ${e.name} — ${e.kills} kills, ${e.deaths} deaths`).join('<br>');
- menu(w.isPlayer?'YOU WIN':`${w.name.toUpperCase()} WINS`,rows,'Play again',()=>{over=false;ALL.forEach(e=>{e.kills=e.deaths=0;e.alive=false});ALL.forEach(spawn);go()})}
+ menu(w.isPlayer?'YOU WIN':`${w.name.toUpperCase()} WINS`,rows,'Play again',()=>{over=false;clearBlood();ALL.forEach(e=>{e.kills=e.deaths=0;e.alive=false});ALL.forEach(spawn);go()})}
 function menu(h,p,b,cb){const m=$('msg');m.hidden=false;m.innerHTML=`<h1>${h}</h1><p>${p}</p><button id="go">${b}</button>`;$('go').onclick=cb}
 function go(){$('msg').hidden=true;$('vig').style.opacity=0;if(!touch)R.domElement.requestPointerLock?.()}
 $('go').onclick=()=>{ALL.forEach(spawn);go()};

@@ -51,4 +51,4 @@ function spawnPoint(){let best=null,bs=-1;for(let k=0;k<25;k++){const p=new THRE
  for(const b of boxes)if(p.x>b.min.x-1.2&&p.x<b.max.x+1.2&&p.z>b.min.z-1.2&&p.z<b.max.z+1.2&&b.max.y>.2&&b.max.y<20){ok=false;break}if(!ok)continue;
  let m=1e9;for(const e of ALL)if(e.alive)m=Math.min(m,e.pos.distanceTo(p));if(m>bs){bs=m;best=p}}return best||new THREE.Vector3(0,0,-H+5)}
 function spawn(e){e.vault=null;e.perch=null;e.perchT=3+Math.random()*10;e.pos.copy(spawnPoint());e.vy=0;e.hp=100;loadout(e);e.reloading=0;e.stance='stand';e.alive=true;e.det.clear();e.target=null;e.alert=0;e.heard=null;e.recoil=0;e.cd=0;e.regen=0;
- e.yaw=Math.atan2(e.pos.x,e.pos.z);e.pitch=0;e.bodyYaw=e.yaw;e.slideT=0;e.flipT=0;if(e.isPlayer)aiming=false;e.supine=false;e.sup=0;e.crouch=e.prone=0;resetBrain(e);resetBody(e);if(e.g){e.g.visible=true;e.rig.rotation.set(0,0,0);e.legs.forEach(l=>l.rotation.set(0,0,0))}}
+ e.yaw=Math.atan2(e.pos.x,e.pos.z);e.pitch=0;e.bodyYaw=e.yaw;e.slideT=0;e.flipT=0;if(e.isPlayer)aiming=false;e.supine=false;e.sup=0;e.crouch=e.prone=0;resetBrain(e);resetBody(e);clearWounds(e);if(e.g){e.g.visible=true;e.rig.rotation.set(0,0,0);e.legs.forEach(l=>l.rotation.set(0,0,0))}}

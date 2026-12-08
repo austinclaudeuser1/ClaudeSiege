@@ -10,6 +10,7 @@ function deathCam(dt){const D=P.dead,q=P.neck.getWorldQuaternion(new THREE.Quate
 function update(dt,t){
  sky.material.uniforms.t.value=t;
  for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t-=dt;if(f.v){f.v.y-=9*dt;f.o.position.addScaledVector(f.v,dt);f.o.material.opacity=f.t*2}else f.o.material.opacity=f.t/f.max*.85;if(f.t<=0){S.remove(f.o);f.o.geometry.dispose();fx.splice(i,1)}}
+ bloodStep(dt);
  hitList=ALL.filter(e=>e.alive||(e.dead&&e.g.visible)).flatMap(e=>e.parts); // bodies can be shot too
  // player
  $('bc').textContent=P.stance=='prone'?'STAND':P.stance=='crouch'?'LAY':'CROUCH';$('bc').classList.toggle('on',P.stance!='stand');$('bj').textContent=P.stance=='stand'?'JUMP':'STAND';

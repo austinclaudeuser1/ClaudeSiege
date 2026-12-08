@@ -17,6 +17,7 @@ Read only the file you need. Every file starts with a one-line comment saying wh
 | `js/minimap.js` | minimap: walls, cover, recent gunfire |
 | `js/settings.js` | controls editor (button positions/sizes, look speed); defaults are `CONTROLS` in config.js |
 | `js/input.js` | keyboard/mouse/touch, crouch→prone button |
+| `js/blood.js` | wound stains, spray, splatter, drips, death pools |
 | `js/combat.js` | shared movement physics, shooting, damage, match end |
 | `js/bots.js` | bot vision, detection, aim, tactics (cover hops, peeking, hunting, upstairs windows), posing |
 | `js/main.js` | frame loop, camera, leaderboard/HUD |
