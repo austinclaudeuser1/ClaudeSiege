@@ -39,7 +39,6 @@ function shoot(e,origin,dir,spread){e.cd=60/gunOf(e).rpm;e.ammo--;e.recoil=Math.
  for(const x of hits){const o=x.object.userData.ent;if(o&&(o===e||(o.team==e.team&&!o.dead)))continue;h=x;break}
  const end=h?h.point:origin.clone().addScaledVector(dir,200);const g=e.isPlayer?gun:e.gun;
  tracer(g.userData.muzzle.getWorldPosition(new THREE.Vector3()),end,e.isPlayer?0xffe08a:0xffb36b);g.userData.flash.visible=true;g.userData.flash.rotation.z=Math.random()*6;setTimeout(()=>g.userData.flash.visible=false,45);
- if(e.team!=P.team)mapPing(e);
  // gunfire is heard by nearby bots
  for(const b of BOTS)if(b.team!=e.team&&b.alive&&b.pos.distanceTo(e.pos)<55&&!b.target){b.heard=e.pos.clone().add(new THREE.Vector3((Math.random()-.5)*6,0,(Math.random()-.5)*6));b.alert=3}
  if(h){const v=h.object.userData.ent;
@@ -56,10 +55,11 @@ function hitDamage(v,h,w,dir){const{hit,side}=h.object.userData;
  return v.knees[side=='L'?0:1].worldToLocal(h.point.clone()).y>=-.1||h.object.parent!==v.knees[side=='L'?0:1]?w.body:CFG.limb.shin}
 function damage(v,n,from,h){if(!v.alive||v.invT>0||from.team==v.team)return false;v.invT=CFG.hitGrace; // split second of safety to react
  v.hp-=n;v.regen=5;
+ if(v.isPlayer)callHelp(v,from);
  hitReact(v,h);if(v.hp>0&&h.part=='l')legHit(v);
  if(!v.isPlayer){v.det.set(from,Math.max(v.det.get(from)||0,.8));botHurt(v,from)}
  else{$('vig').style.opacity=.9;setTimeout(()=>$('vig').style.opacity=Math.max(0,(60-P.hp)/80),160)}
- if(v.hp<=0){v.alive=false;v.deaths++;from.kills++;score[from.team]++;v.respawnT=8;die(v,h);
+ if(v.hp<=0){v.alive=false;v.deaths++;from.kills++;score[from.team]++;v.respawnT=8;squadDeath(v,from);die(v,h);
   if(v.isPlayer){document.exitPointerLock?.();fire=false;const d=v.dead;d.view={p:cam.position.clone(),q:cam.quaternion.clone()};
    // let the collapse play out before the menu
    setTimeout(()=>{if(!over&&P.dead===d)menu('YOU WERE KILLED',`${scoreLine()}. First to ${CFG.killGoal}.`,'Respawn',()=>{spawn(P);go()})},1500)}
@@ -69,7 +69,7 @@ const byKills=(a,b)=>b.kills-a.kills||a.deaths-b.deaths;
 const score={us:0,de:0},scoreLine=()=>`US ${score.us} — ${score.de} GERMAN`;
 function endMatch(w){over=true;P.alive=false;document.exitPointerLock?.();fire=false;
  const rows=Object.keys(TEAMS).map(t=>`<b>${TEAMS[t].name} ${score[t]}</b>: `+ALL.filter(e=>e.team==t).sort(byKills).map(e=>`${e.name} ${e.kills}/${e.deaths}`).join(', ')).join('<br>');
- menu(w==P.team?'US WINS':'GERMANS WIN',rows,'Play again',()=>{over=false;score.us=score.de=0;clearBlood();ALL.forEach(e=>{e.kills=e.deaths=0;e.alive=false});ALL.forEach(spawn);go()})}
+ menu(w==P.team?'US WINS':'GERMANS WIN',rows,'Play again',()=>{over=false;score.us=score.de=0;clearBlood();resetSquads();ALL.forEach(e=>{e.kills=e.deaths=0;e.alive=false});ALL.forEach(spawn);go()})}
 function menu(h,p,b,cb){const m=$('msg');m.hidden=false;m.innerHTML=`<h1>${h}</h1><p>${p}</p><button id="go">${b}</button>`;$('go').onclick=cb}
 function go(){$('msg').hidden=true;$('vig').style.opacity=0;if(!touch)R.domElement.requestPointerLock?.()}
 $('go').onclick=()=>{ALL.forEach(spawn);go()};

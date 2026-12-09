@@ -15,18 +15,19 @@ canvas{display:block}
 #hpw{pointer-events:none;position:fixed;top:var(--t);left:var(--l);width:calc(52*var(--u));height:calc(7*var(--u));background:#0008;border:1px solid #fff6;border-radius:5px;overflow:hidden}
 #hpb{height:100%;width:100%;background:#2f9e4f}
 #hpt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(4*var(--u));text-shadow:0 1px 2px #000}
-#lb{top:var(--t);left:calc(var(--l) + 54*var(--u));right:calc(var(--r) + 76*var(--u));display:flex;justify-content:center;gap:3px;font-size:calc(3.8*var(--u));white-space:nowrap;overflow:hidden}
+#lb{top:var(--t);left:calc(var(--l) + 54*var(--u));right:calc(var(--r) + 87*var(--u));display:flex;justify-content:center;gap:3px;font-size:calc(3.8*var(--u));white-space:nowrap;overflow:hidden}
 #lb span{background:#0007;border-radius:4px;padding:2px 5px}#lb .us{background:#1f5fb0cc}#lb .de{background:#9c2029cc}#lb .me{background:#ffb02ee6;color:#111;text-shadow:none}
 @media(max-width:740px){#lb{font-size:calc(3.1*var(--u));gap:2px}#lb span{padding:2px 3px}}
 #status{top:calc(var(--t) + 9*var(--u));left:50%;transform:translateX(-50%);font-size:calc(3.8*var(--u));white-space:nowrap}
-#map{position:fixed;pointer-events:none;top:var(--t);right:var(--r);width:calc(37*var(--u));height:calc(37*var(--u));border-radius:8px;border:2px solid #fff8;background:#0009}
-#ammo{top:var(--t);right:calc(var(--r) + 39*var(--u));width:calc(36*var(--u));text-align:center;white-space:nowrap}
+#radio{position:fixed;pointer-events:none;top:var(--t);right:var(--r);width:calc(48*var(--u));height:calc(44*var(--u));box-sizing:border-box;padding:4px 5px;display:flex;flex-direction:column;overflow:hidden;border-radius:8px;border:1px solid #fff5;background:#0007;font-size:max(9px,calc(3.5*var(--u)));line-height:1.2;text-shadow:0 1px 2px #000}
+#radio>b{color:var(--accent);white-space:nowrap}#radio>div{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}#radio p{margin:2px 0 0;font-weight:500;flex:none}#radio em{font-style:normal;font-weight:800;color:#7db8ff}#radio p[data-hot] em{color:var(--accent)}#radio p.old{opacity:.5}
+#ammo{top:var(--t);right:calc(var(--r) + 50*var(--u));width:calc(36*var(--u));text-align:center;white-space:nowrap}
 #ammo b{display:block;font-size:calc(7*var(--u));line-height:1.1}#ammo i{font-style:normal;font-size:calc(4*var(--u));color:var(--dim)}
 #ammo small{display:block;font-size:calc(3.4*var(--u))}#ammo .warn{color:var(--accent)}#ammo b.warn:first-child{font-size:calc(5.5*var(--u))}
 .w{position:fixed;display:flex;align-items:center;justify-content:center;border-radius:7px;background:#0008;box-sizing:border-box}
 .w svg{width:88%;fill:#fff}
-#w1{top:calc(var(--t) + 13*var(--u));right:calc(var(--r) + 39*var(--u));width:calc(18*var(--u));height:calc(17*var(--u));border:2px solid #fff;pointer-events:none}
-#w2{top:calc(var(--t) + 14.5*var(--u));right:calc(var(--r) + 59*var(--u));width:calc(15*var(--u));height:calc(15*var(--u));border:1px solid #fff7;opacity:.65}
+#w1{top:calc(var(--t) + 13*var(--u));right:calc(var(--r) + 50*var(--u));width:calc(18*var(--u));height:calc(17*var(--u));border:2px solid #fff;pointer-events:none}
+#w2{top:calc(var(--t) + 14.5*var(--u));right:calc(var(--r) + 70*var(--u));width:calc(15*var(--u));height:calc(15*var(--u));border:1px solid #fff7;opacity:.65}
 #cross{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none}
 @media(orientation:portrait){#lb{left:0;right:0;top:calc(var(--t) + 50*var(--u))}#status{top:calc(var(--t) + 58*var(--u))}}
 #cross i{position:absolute;background:var(--fg);box-shadow:0 0 2px #000}
@@ -61,7 +62,7 @@ canvas{display:block}
 </head>
 <body>
 <div class="hud" id="lb"></div><div class="hud" id="status"></div>
-<canvas id="map" width="224" height="224"></canvas>
+<div id="radio"></div>
 <div class="hud" id="ammo"></div><div class="w" id="w2"></div><div class="w" id="w1"></div>
 <div id="hpw"><div id="hpb"></div><div id="hpt"></div></div>
 <div id="cross"><i></i><i></i><i></i><i></i></div><div id="jb"></div><div id="jk"></div><div id="vig"></div>
@@ -74,7 +75,7 @@ canvas{display:block}
 <div><button id="reset">Reset</button><button id="copy">Copy numbers</button><button id="done">Done</button></div>
 <textarea id="copied" rows="3" readonly hidden></textarea></div>
 <div id="msg"><h1>CG SEIGE</h1>
-<p>5v5 team deathmatch in a shelled town. You lead the US squad against the Germans. First team to 50 kills wins. Crouch or go prone to climb through windows.</p>
+<p>5v5 team deathmatch in a shelled town. You fight with the US squad against the Germans; your teammates call their plans on the radio. First team to 50 kills wins. Crouch or go prone to climb through windows.</p>
 <p>Desktop: WASD move, Shift sprint, Space jump, mouse aim, click fire, hold right-click to aim, R reload, Q swap weapon. Press C to crouch, again to go prone, again to stand.<br>Phone: left thumb moves, right thumb looks.</p>
 <button id="go">Deploy</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -84,12 +85,12 @@ canvas{display:block}
 <script src="js/nav.js"></script>
 <script src="js/entities.js"></script>
 <script src="js/ragdoll.js"></script>
-<script src="js/minimap.js"></script>
 <script src="js/settings.js"></script>
 <script src="js/input.js"></script>
 <script src="js/blood.js"></script>
 <script src="js/combat.js"></script>
 <script src="js/bots.js"></script>
+<script src="js/squad.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

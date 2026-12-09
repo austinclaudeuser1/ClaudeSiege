@@ -45,12 +45,12 @@ function update(dt,t){
  gun.position.x+=(gx+Math.cos(P.bob*.5)*.012*bw-gun.position.x)*.3;gun.position.y+=(gy+Math.abs(Math.sin(P.bob*.5))*.012*bw-rl*.15-arch*.25-gun.position.y)*.3;gun.position.z+=(gz-gun.position.z)*.25;const lyd=Math.max(-.08,Math.min(.08,angW(P.yaw-lastYaw))),lpd=Math.max(-.08,Math.min(.08,P.pitch-lastPitch));lastYaw=P.yaw;lastPitch=P.pitch;glY+=(lyd*1.2-glY)*.2;glP+=(lpd*1.2-glP)*.2;
  gun.rotation.x=rl*.7-glP-arch*.6+(jx('shR')+jx('shL'))*.3;gun.rotation.y=glY+(jx('elR')-jx('elL'))*.3;gun.rotation.z=rl*.4+jx('twist')*.3;
  sunL.position.copy(P.pos).addScaledVector(SUN,80);sunL.target.position.copy(P.pos);
- drawMap(dt);
+ if(!over)squadUpdate(dt);
  // HUD
  updateHud();
  $('hpb').style.width=Math.max(0,P.hp)+'%';$('hpt').textContent=Math.max(0,Math.ceil(P.hp))+(P.hp<100?' · WOUNDED':'');$('hpb').style.background=P.hp<35?'var(--bad)':'var(--ok)';
 }
-// weapon silhouettes for the two boxes beside the minimap
+// weapon silhouettes for the two boxes beside the radio
 const ICON={rifle:'<svg viewBox="0 0 64 28"><path d="M2 10h14l3-3h25v3h18v3H46v4h-9l3 10h-7l-4-10h-6l-3 7h-6l2-7h-4l-12 5H2z"/></svg>',
  pistol:'<svg viewBox="0 0 64 28"><path d="M13 5h40v8H35l-1 4h-7l-2 10H14l4-14h-5z"/></svg>'};
 let hudWpn='';

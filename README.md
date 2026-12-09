@@ -14,12 +14,12 @@ Read only the file you need. Every file starts with a one-line comment saying wh
 | `js/nav.js` | bot pathfinding grid, cover spots, line-of-sight test |
 | `js/entities.js` | teams and uniforms, soldier/rifle models, entity objects, effects, team spawns |
 | `js/ragdoll.js` | bullet reactions: sprung joints, leg knockdown, death ragdoll physics, shootable bodies |
-| `js/minimap.js` | minimap: walls, cover, recent gunfire |
 | `js/settings.js` | controls editor (button positions/sizes, look speed); defaults are `CONTROLS` in config.js |
 | `js/input.js` | keyboard/mouse/touch, crouch→prone button |
 | `js/blood.js` | wound stains, spray, splatter, drips, death pools |
 | `js/combat.js` | shared movement physics, shooting, damage, match end |
-| `js/bots.js` | bot vision, detection, aim, squad movement (leader + formation), tactics (cover hops, peeking, hunting, upstairs windows), posing |
+| `js/bots.js` | bot vision, detection, aim, combat tactics (cover hops, peeking, upstairs windows), spacing, posing |
+| `js/squad.js` | team AI: shared sightings, plans and jobs (flanks, overwatch, assault), helping, danger memory, radio feed |
 | `js/main.js` | frame loop, camera, leaderboard/HUD |
 
 Scripts are classic (non-module) and share globals; they load in the order listed in `index.html`, so keep that order.
