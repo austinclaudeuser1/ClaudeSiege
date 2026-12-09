@@ -13,7 +13,7 @@ Goal: a coordinated, readable strategy FPS. One plan set at the start, clear job
 
 ### Plans
 - A plan is set when the match starts and **stays** until #1 changes it or calls regroup. No timers.
-- A plan has 5 routes, one per soldier. The player is dealt one of the 5 at random.
+- A plan has 5 routes, one per soldier. Each job goes to the soldier closest to that route; a job already claimed by someone closer is taken.
 - New plan: everyone switches to it right away. A respawned soldier goes back to their route.
 - **The plan is a plan, not a dictated outcome.** Lines aren't set paths. Bots take other routes, windows, floors or buildings when the fight calls for it.
 - Example: a long range soldier can use any window or storey of their building, or leave it and move to another building when enemies are spotted elsewhere and help is needed.
@@ -66,7 +66,7 @@ A bot may refuse or delay an order if carrying it out means crossing a watched o
 - Header: plan name and a **swap** button (#1 only). Tapping it moves to the next plan in the playbook.
 - The whole map, flat and plain: buildings as blank squares, no cover or detail. Your base is at the bottom, and the map does not rotate.
 - 5 routes drawn like football plays, each with a start circle and a job symbol at the end. **Green** start = your route. **Blue** starts = bots.
-- No live positions and no enemy markers. It is a playbook, not a minimap.
+- The lines are live: each starts at that soldier's current position and is redrawn about 3 times a second as the shortest route to the end that avoids where teammates have been dying. So you can see where your team is. No enemy markers.
 - After regroup the routes are cleared and the swap button is highlighted.
 
 ### Chat view

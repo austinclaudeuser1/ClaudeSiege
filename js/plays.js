@@ -50,8 +50,12 @@ function routeLine(route,team){const key=team+route.pts.join(';')+route.job;if(r
 // ---------- current plans ----------
 // per team: which play, and which route each soldier has (by entity)
 const TAC={};
-function setPlay(team,i){const play=PLAYS[i],mates=ALL.filter(e=>e.team==team).sort((a,b)=>a.rank-b.rank),order=play.routes.map((r,k)=>k);
- for(let k=order.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[order[k],order[j]]=[order[j],order[k]]} // jobs are dealt at random
- TAC[team]={i,play,route:new Map(mates.map((e,k)=>[e,play.routes[order[k]]]))}}
+// jobs go to whoever is closest to that route (the dead count as standing at their base). Shortest pairs are settled first,
+// so a job already claimed by someone closer is taken
+function setPlay(team,i){const play=PLAYS[i],s=team=='us'?1:-1,mates=ALL.filter(e=>e.team==team),pairs=[];
+ mates.forEach(e=>{const p=e.alive?e.pos:{x:0,z:baseZ(team)};play.routes.forEach((r,k)=>pairs.push([Math.min(...r.pts.map(([x,z])=>Math.hypot(x*s-p.x,z*s-p.z))),e,k]))});
+ pairs.sort((a,b)=>a[0]-b[0]);const route=new Map(),used=new Set();
+ for(const[,e,k]of pairs)if(!route.has(e)&&!used.has(k)){route.set(e,play.routes[k]);used.add(k)}
+ TAC[team]={i,play,route}}
 function newMatchPlans(){for(const team in TEAMS)setPlay(team,Math.random()*PLAYS.length|0)}
 newMatchPlans();
