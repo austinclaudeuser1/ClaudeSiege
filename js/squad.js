@@ -34,14 +34,14 @@ function radioClear(){radioLog.length=0;radioGap=0;radioDraw()}
 function radioDraw(){const el=$('radiolog');if(!el)return;
  el.innerHTML='<div>'+radioLog.map(m=>`<p${m.t<4?' class="old"':''}${m.hot?' data-hot':''}><em>${m.who}</em> ${m.text}</p>`).join('')+'</div>'}
 // only your own team's radio is shown. key + every = don't repeat the same kind of message too often
-function say(b,text,key,every=8,hot=false){const q=SQ[b.team];if(!q)return;if(key){if(q.said[key]>q.age)return;q.said[key]=q.age+every}
- if(b.team!=P.team)return;if(!hot&&radioGap>0)return;radioGap=1.2;radioLog.push({who:b.name,text,t:14,hot});if(radioLog.length>6)radioLog.shift();radioDraw();if(typeof chatArrived=='function')chatArrived()}
+function say(b,text,key,every=8,hot=false){const q=SQ[b.team];if(!q||b.team!=P.team)return;
+ if(!hot&&(!P.alive||b.pos.distanceTo(P.pos)>25||radioGap>0))return;
+ if(key){if(q.said[key]>q.age)return;q.said[key]=q.age+every}
+ if(!hot)radioGap=2;radioLog.push({who:b.name,text,t:14,hot});if(radioLog.length>6)radioLog.shift();radioDraw();if(typeof chatArrived=='function')chatArrived()}
 // ---------- shared sightings ----------
 function report(b,enemy,pos,seen){const q=SQ[b.team];if(!q||!enemy.alive)return;const old=q.contacts.get(enemy),fresh=!old||old.t>6;
  if(!seen&&old&&old.seen&&old.t<3)return;
- q.contacts.set(enemy,{x:pos.x,z:pos.z,t:0,seen});
- if(seen&&fresh){const near=[...q.contacts.values()].filter(c=>c.t<6&&Math.hypot(c.x-pos.x,c.z-pos.z)<14).length;
-  say(b,`${near>1?near+' enemies':'Contact'}, ${areaName(b.team,pos)}`,'c'+areaName(b.team,pos),9)}}
+ q.contacts.set(enemy,{x:pos.x,z:pos.z,t:0,seen});}
 // where most of the known enemies are, newest sightings counting most
 function enemyFocus(q){let best=null,bs=0;for(const c of q.contacts.values()){let v=0;for(const o of q.contacts.values())if(Math.hypot(o.x-c.x,o.z-c.z)<16)v+=1-o.t/20;if(v>bs){bs=v;best=c}}return best&&{x:best.x,z:best.z}}
 // ---------- carrying out the plan ----------
@@ -89,7 +89,7 @@ function betterHouse(b,at){const o=b.order;let best=-1,bd=1e9;lots.forEach(([x0,
   const x=(x0+x1)/2,z=(z0+z1)/2,d=Math.hypot(x-b.pos.x,z-b.pos.z),r=Math.hypot(x-at.x,z-at.z);if(d<bd&&d<40&&r<45&&seesFrom(i,at)){bd=d;best=i}});return best}
 function longRange(b,dt){const o=b.order,at=objective(b.team);if(o.house<0)return roam(b,dt,()=>firingSpot(b,at,20,45)||o.end,8,14);
  o.idle=b.target?0:o.idle+dt;
- if(o.idle>14){o.idle=0;if(enemyFocus(SQ[b.team])&&!seesFrom(o.house,at)){const n=betterHouse(b,at);if(n>=0){o.house=n;o.spot=null;say(b,'Moving to a better window','window',20)}}}
+ if(o.idle>14){o.idle=0;if(enemyFocus(SQ[b.team])&&!seesFrom(o.house,at)){const n=betterHouse(b,at);if(n>=0){o.house=n;o.spot=null}}}
  if(b.perch)return{dir:null,stance:'stand'}; // perchStep (bots.js) does the climbing and the windows
  const h=upstairsOf(o.house),inside=lotAt(b.pos)==o.house;
  if(h&&inside){b.perch={h,i:0,down:false,t:0,win:null,winT:0};setDest(b,h.route[0]);return{dir:null,stance:'stand'}}
@@ -110,6 +110,9 @@ function orderStep(b,dt){checkOrder(b);const o=b.order,team=b.team;
  // support: keep cover just behind the attacker
  if(mate){if(o.spot&&Math.hypot(o.spot.x-mate.pos.x,o.spot.z-mate.pos.z)>12)o.spot=null;return roam(b,dt,()=>behind(b,mate,objective(team)),3,6)}
  // attacker: keep pressing, onto known enemies or through the target area
+ if(o.job=='gun'){const q=SQ[team],f=enemyFocus(q);
+  if(o.push){o.push-=dt;if(o.push>0)return{dir:null,stance:'crouch'};o.push=0}
+  else if(!o.spot&&f&&q.age-(b.pushAt??-99)>14&&Math.hypot(f.x-b.pos.x,f.z-b.pos.z)<60){b.pushAt=q.age;o.push=1.5;callCover(b,f);say(b,"I'm pushing, cover me",'push',8);return{dir:null,stance:'crouch'}}}
  if(o.job=='gun')return roam(b,dt,()=>{const f=enemyFocus(SQ[team]);if(f)return firingSpot(b,f,5,18)||openSpot(f.x,f.z);const a=playAim(team);return openSpot(a.x+rand(-12,12),a.z+rand(-6,14)*fwdOf(team))},1.5,4);
  // guard (and support with nobody left to support): hold cover near the end of the line
  return roam(b,dt,()=>{const c=coverSpots.filter(s=>Math.hypot(s.x-o.end.x,s.z-o.end.z)<7&&room(b,s.x,s.z)>3);return c[Math.random()*c.length|0]||o.end},7,13)}
@@ -120,15 +123,12 @@ function callHelp(v,from){const q=SQ[v.team];if(!q)return;const pos={x:from.pos.
  if(q.helpT>0)return;
  const h=squadBots(v.team).filter(o=>o!==v&&!o.target&&o.hurtT<=0&&!o.cmd&&!o.cvr&&!TAC[o.team].regroup&&o.order&&!o.order.help&&o.pos.distanceTo(v.pos)<45).sort((a,b)=>a.pos.distanceTo(v.pos)-b.pos.distanceTo(v.pos))[0];
  if(!h)return;q.helpT=6;
- if(!v.isPlayer)say(v,`Taking fire, ${areaName(v.team,v.pos)}!`,'hurt',7,true);
- h.order.help={at:pos,t:12,spot:null};h.order.spot=null;h.dest=null;h.cover=null;h.wait=0;
- say(h,v.isPlayer?`Hang on, coming to cover you`:`Moving to help ${v.name}`,null,0,true)}
+ h.order.help={at:pos,t:12,spot:null};h.order.spot=null;h.dest=null;h.cover=null;h.wait=0;}
 function squadDeath(v,from){const q=SQ[v.team],e=SQ[from.team];if(!q||!e)return;
  stampCost(q.danger,v.pos.x,v.pos.z,7,5);
  q.contacts.delete(v);e.contacts.delete(v);
  const mate=squadBots(v.team).filter(o=>o!==v).sort((a,b)=>a.pos.distanceTo(v.pos)-b.pos.distanceTo(v.pos))[0];
- if(mate){report(mate,from,from.pos,false);say(mate,`${v.isPlayer?'You went':v.name+' is'} down, ${areaName(v.team,v.pos)}`,'down',4,true)}
- if(!from.isPlayer&&e.contacts.size<2)say(from,'Got one!','kill',9);
+ if(mate)report(mate,from,from.pos,false);
  cmdDeath(v);v.order=null;q.streak++;e.streak=0}
 // the German #1 keeps a plan until it is clearly failing: 4 deaths with nothing to show for it, and at most one change per 45s
 // (your team's plan only changes when you change it)

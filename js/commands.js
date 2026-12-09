@@ -57,3 +57,7 @@ function coverStep(b,dt,eye){const c=b.cvr,dx=c.at.x-b.pos.x,dz=c.at.z-b.pos.z,h
  if(c.clock%1.1<.7&&Math.abs(angWrap(yaw-b.yaw))<.15&&b.cd<=0&&b.ammo>0&&b.reloading<=0&&b.swapT<=0&&b.flipT<=0&&!reeling(b))
   shoot(b,eye,new THREE.Vector3(-Math.sin(b.yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(b.yaw)*Math.cos(pitch)),.06);
  return{dir:null,stance:'stand',aimed:true}}
+// a bot about to push asks teammates within 30m to put fire on the enemy. Nobody has to answer: the pusher goes after 1.5s
+let PUSH_COVER=true;
+function callCover(b,at){if(!PUSH_COVER)return 0;let n=0;for(const m of matesOf(b)){if(m.pos.distanceTo(b.pos)>RANGE.cover||m.cmd||m.cvr||m.perch||m.target||TAC[m.team].regroup||m.hurtT>0||pinned(m,'cover',b))continue;
+ if(giveCmd(m,'cover',b,at)){m.cvr.t=COVER_TIME+1.5;n++}}return n}

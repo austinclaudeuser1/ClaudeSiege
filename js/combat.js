@@ -39,6 +39,10 @@ function shoot(e,origin,dir,spread){e.cd=60/gunOf(e).rpm;e.ammo--;e.recoil=Math.
  for(const x of hits){const o=x.object.userData.ent;if(o&&(o===e||(o.team==e.team&&!o.dead)))continue;h=x;break}
  const end=h?h.point:origin.clone().addScaledVector(dir,200);const g=e.isPlayer?gun:e.gun;
  tracer(g.userData.muzzle.getWorldPosition(new THREE.Vector3()),end,e.isPlayer?0xffe08a:0xffb36b);g.userData.flash.visible=true;g.userData.flash.rotation.z=Math.random()*6;setTimeout(()=>g.userData.flash.visible=false,45);
+ // bullets cracking past make enemy bots take cover (this is all cover fire does)
+ for(const b of BOTS){if(b.team==e.team||!b.alive)continue;const t=Math.max(0,Math.min(1,((b.pos.x-origin.x)*dir.x+(b.pos.y+1.2-origin.y)*dir.y+(b.pos.z-origin.z)*dir.z)/(Math.hypot(end.x-origin.x,end.y-origin.y,end.z-origin.z)||1))),
+  d=Math.hypot(origin.x+(end.x-origin.x)*t-b.pos.x,origin.y+(end.y-origin.y)*t-b.pos.y-1.2,origin.z+(end.z-origin.z)*t-b.pos.z);
+  if(t>0&&t<1&&d<1.6&&b.hurtT<.6){b.threat=e.pos.clone();b.threatT=4;b.hurtT=1.2;b.cover=null;b.dest=null;b.alert=3;b.heard=e.pos.clone()}}
  // gunfire is heard by nearby bots
  for(const b of BOTS)if(b.team!=e.team&&b.alive&&b.pos.distanceTo(e.pos)<55&&!b.target){b.heard=e.pos.clone().add(new THREE.Vector3((Math.random()-.5)*6,0,(Math.random()-.5)*6));b.alert=3}
  if(h){const v=h.object.userData.ent;
