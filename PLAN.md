@@ -1,6 +1,6 @@
 # Tactics update: playbook, local chat, commands
 
-Status: **stages 1 and 2 built** (playbook, plan view, ranks, bots run routes and jobs, German leader). Next: player commands. Build one stage at a time, in order. Each stage must leave the game playable.
+Status: **stages 1 to 3 built** (playbook, plan view, ranks, bots run routes and jobs, German leader, player commands). Next: chat and bot-to-bot teamwork. Build one stage at a time, in order. Each stage must leave the game playable.
 
 Goal: a coordinated, readable strategy FPS. One plan set at the start, clear jobs, a quiet chat that only says things that matter.
 

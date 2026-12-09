@@ -21,7 +21,8 @@ Read only the file you need. Every file starts with a one-line comment saying wh
 | `js/bots.js` | bot vision, detection, aim, combat tactics (cover hops, peeking, upstairs windows), spacing, posing |
 | `js/squad.js` | team AI: shared sightings, running the plan's routes and jobs, helping, German plan changes, danger memory, radio feed |
 | `js/plays.js` | playbook plans (waypoints and jobs), ranks, route lines |
-| `js/tactics-ui.js` | top-right box: plan map and chat toggle, next-plan button |
+| `js/commands.js` | follow, cover fire, fall back, regroup: ranges, rank override, bot behaviour |
+| `js/tactics-ui.js` | top-right box: plan map and chat toggle, plan and command buttons, keys |
 | `js/main.js` | frame loop, camera, leaderboard/HUD |
 
 Scripts are classic (non-module) and share globals; they load in the order listed in `index.html`, so keep that order.

@@ -31,8 +31,8 @@ function firingSpot(b,at,min,max,side){const c=[];for(const s of coverSpots){con
 // ---------- radio ----------
 const radioLog=[];let radioGap=0;
 function radioClear(){radioLog.length=0;radioGap=0;radioDraw()}
-function radioDraw(){const el=$('radio');if(!el)return;
- el.innerHTML=`<b>TEAM CHAT</b><div>`+radioLog.map(m=>`<p${m.t<4?' class="old"':''}${m.hot?' data-hot':''}><em>${m.who}</em> ${m.text}</p>`).join('')+'</div>'}
+function radioDraw(){const el=$('radiolog');if(!el)return;
+ el.innerHTML='<div>'+radioLog.map(m=>`<p${m.t<4?' class="old"':''}${m.hot?' data-hot':''}><em>${m.who}</em> ${m.text}</p>`).join('')+'</div>'}
 // only your own team's radio is shown. key + every = don't repeat the same kind of message too often
 function say(b,text,key,every=8,hot=false){const q=SQ[b.team];if(!q)return;if(key){if(q.said[key]>q.age)return;q.said[key]=q.age+every}
  if(b.team!=P.team)return;if(!hot&&radioGap>0)return;radioGap=1.2;radioLog.push({who:b.name,text,t:14,hot});if(radioLog.length>6)radioLog.shift();radioDraw();if(typeof chatArrived=='function')chatArrived()}
@@ -118,7 +118,7 @@ function orderStep(b,dt){checkOrder(b);const o=b.order,team=b.team;
 function callHelp(v,from){const q=SQ[v.team];if(!q)return;const pos={x:from.pos.x,z:from.pos.z};
  if(!v.isPlayer)report(v,from,pos,false);else q.contacts.set(from,{...pos,t:0,seen:true});
  if(q.helpT>0)return;
- const h=squadBots(v.team).filter(o=>o!==v&&!o.target&&o.hurtT<=0&&o.order&&!o.order.help&&o.pos.distanceTo(v.pos)<45).sort((a,b)=>a.pos.distanceTo(v.pos)-b.pos.distanceTo(v.pos))[0];
+ const h=squadBots(v.team).filter(o=>o!==v&&!o.target&&o.hurtT<=0&&!o.cmd&&!o.cvr&&!TAC[o.team].regroup&&o.order&&!o.order.help&&o.pos.distanceTo(v.pos)<45).sort((a,b)=>a.pos.distanceTo(v.pos)-b.pos.distanceTo(v.pos))[0];
  if(!h)return;q.helpT=6;
  if(!v.isPlayer)say(v,`Taking fire, ${areaName(v.team,v.pos)}!`,'hurt',7,true);
  h.order.help={at:pos,t:12,spot:null};h.order.spot=null;h.dest=null;h.cover=null;h.wait=0;
@@ -129,7 +129,7 @@ function squadDeath(v,from){const q=SQ[v.team],e=SQ[from.team];if(!q||!e)return;
  const mate=squadBots(v.team).filter(o=>o!==v).sort((a,b)=>a.pos.distanceTo(v.pos)-b.pos.distanceTo(v.pos))[0];
  if(mate){report(mate,from,from.pos,false);say(mate,`${v.isPlayer?'You went':v.name+' is'} down, ${areaName(v.team,v.pos)}`,'down',4,true)}
  if(!from.isPlayer&&e.contacts.size<2)say(from,'Got one!','kill',9);
- v.order=null;q.streak++;e.streak=0}
+ cmdDeath(v);v.order=null;q.streak++;e.streak=0}
 // the German #1 keeps a plan until it is clearly failing: 4 deaths with nothing to show for it, and at most one change per 45s
 // (your team's plan only changes when you change it)
 function enemyLeader(team){const q=SQ[team];if(team==P.team||q.streak<4||q.age-q.changed<45||!BOTS.some(b=>b.team==team&&b.rank==1&&b.alive))return;
@@ -140,5 +140,5 @@ function squadUpdate(dt){radioGap-=dt;let redraw=false;
   for(const[e,c]of q.contacts){c.t+=dt;if(c.t>18||!e.alive)q.contacts.delete(e)}
   q.tick+=dt;if(q.tick>1){const k=Math.exp(-q.tick/30);for(let i=0;i<q.danger.length;i++)q.danger[i]*=k;q.tick=0}
   enemyLeader(team)}
- if(redraw)radioDraw()}
+ if(redraw)radioDraw();if(typeof cmdSync=='function')cmdSync()}
 resetSquads();

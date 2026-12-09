@@ -28,7 +28,12 @@ canvas{display:block}
 #swapview{position:fixed;top:var(--t);right:calc(var(--r) + 61*var(--u));width:calc(13*var(--u));height:calc(13*var(--u));padding:0;border-radius:6px;border:1px solid #fff7;background:#0009;color:var(--fg);font:800 max(8px,calc(3.1*var(--u))) system-ui,sans-serif;cursor:pointer;touch-action:none}
 #swapview i{position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--accent)}
 #radio{pointer-events:none;padding:4px 5px;display:flex;flex-direction:column;overflow:hidden;font-size:max(9px,calc(3.5*var(--u)));line-height:1.2;text-shadow:0 1px 2px #000}
-#radio>b{color:var(--accent);white-space:nowrap}#radio>div{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}#radio p{margin:2px 0 0;font-weight:500;flex:none}#radio em{font-style:normal;font-weight:800;color:#7db8ff}#radio p[data-hot] em{color:var(--accent)}#radio p.old{opacity:.5}
+#radiohead{display:flex;align-items:center;justify-content:space-between;height:calc(7*var(--u));flex:none}#radiohead b{color:var(--accent);white-space:nowrap}
+#radio button{pointer-events:auto;touch-action:none;cursor:pointer;padding:0 2px;border:1px solid #fff5;border-radius:5px;background:#fff2;color:var(--fg);font:800 max(8px,calc(3*var(--u)))/1.05 system-ui,sans-serif}
+#regroup{height:100%;padding:0 6px!important}#cmds{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:calc(11*var(--u)) calc(7*var(--u));gap:3px;margin-top:3px;flex:none}
+#cmds button.on{background:#ffb02ecc;color:#111;text-shadow:none}
+#nextplay.hot{background:var(--accent);color:#111}
+#radiolog{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}#radio p{margin:2px 0 0;font-weight:500;flex:none}#radio em{font-style:normal;font-weight:800;color:#7db8ff}#radio p[data-hot] em{color:var(--accent)}#radio p.old{opacity:.5}
 #ammo{top:var(--t);right:calc(var(--r) + 76*var(--u));width:calc(36*var(--u));text-align:center;white-space:nowrap}
 #ammo b{display:block;font-size:calc(7*var(--u));line-height:1.1}#ammo i{font-style:normal;font-size:calc(4*var(--u));color:var(--dim)}
 #ammo small{display:block;font-size:calc(3.4*var(--u))}#ammo .warn{color:var(--accent)}#ammo b.warn:first-child{font-size:calc(5.5*var(--u))}
@@ -71,7 +76,8 @@ canvas{display:block}
 <body>
 <div class="hud" id="lb"></div><div class="hud" id="status"></div>
 <div class="tac" id="plan"><div id="planhead"><span id="planname"></span><button id="nextplay" aria-label="Next plan">⇄</button></div><canvas id="plancv"></canvas></div>
-<div class="tac" id="radio" hidden></div><button id="swapview" aria-label="Switch plan and chat"></button>
+<div class="tac" id="radio" hidden><div id="radiohead"><b>TEAM CHAT</b><button id="regroup">REGROUP</button></div><div id="radiolog"></div>
+<div id="cmds"><button id="c1">FOLLOW</button><button id="c2">COVER FIRE</button><button id="c3">FALL BACK</button><button id="x1">END</button><button id="x2">CANCEL</button><button id="x3">CANCEL</button></div></div><button id="swapview" aria-label="Switch plan and chat"></button>
 <div class="hud" id="ammo"></div><div class="w" id="w2"></div><div class="w" id="w1"></div>
 <div id="hpw"><div id="hpb"></div><div id="hpt"></div></div>
 <div id="cross"><i></i><i></i><i></i><i></i></div><div id="jb"></div><div id="jk"></div><div id="vig"></div>
@@ -85,7 +91,7 @@ canvas{display:block}
 <textarea id="copied" rows="3" readonly hidden></textarea></div>
 <div id="msg"><h1>CG SEIGE</h1>
 <p>5v5 team deathmatch in a shelled town. You fight with the US squad against the Germans; your teammates call their plans on the radio. First team to 50 kills wins. Crouch or go prone to climb through windows.</p>
-<p>Desktop: WASD move, Shift sprint, Space jump, mouse aim, click fire, hold right-click to aim, R reload, Q swap weapon, Tab switch plan/chat, F next plan. Press C to crouch, again to go prone, again to stand.<br>Phone: left thumb moves, right thumb looks.</p>
+<p>Desktop: WASD move, Shift sprint, Space jump, mouse aim, click fire, hold right-click to aim, R reload, Q swap weapon, Tab switch plan/chat, F next plan, 1 follow, 2 cover fire, 3 fall back, 4 regroup. Press C to crouch, again to go prone, again to stand.<br>Phone: left thumb moves, right thumb looks.</p>
 <button id="go">Deploy</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="js/config.js"></script>
@@ -101,6 +107,7 @@ canvas{display:block}
 <script src="js/bots.js"></script>
 <script src="js/squad.js"></script>
 <script src="js/plays.js"></script>
+<script src="js/commands.js"></script>
 <script src="js/tactics-ui.js"></script>
 <script src="js/main.js"></script>
 </body>

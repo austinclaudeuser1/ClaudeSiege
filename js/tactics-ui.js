@@ -12,7 +12,7 @@ function drawPlan(){const g=planCv.getContext?.('2d');if(!g)return;const css=pla
  const k=size/(H*2),X=x=>(H-x)*k,Y=z=>(H-z)*k,u=size/100;
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,size,size);
  g.fillStyle='#5b6470';for(const[x0,x1,z0,z1]of lots)g.fillRect(X(x1),Y(z1),(x1-x0)*k,(z1-z0)*k);
- const mine=TAC[P.team];if(!mine)return;
+ const mine=TAC[P.team];if(!mine||mine.regroup)return;
  // your route last so it sits on top
  const list=[...mine.route].sort((a,b)=>a[0].isPlayer-b[0].isPlayer);
  for(const[e,r]of list){const pts=routeLine(r,P.team).map(p=>[X(p.x),Y(p.z)]),n=pts.length-1;
@@ -22,12 +22,23 @@ function drawPlan(){const g=planCv.getContext?.('2d');if(!g)return;const css=pla
   // the symbol at the tip, on a dark disc so it reads over lines and buildings
   g.save();g.translate(...pts[n]);g.fillStyle='#0e1116e6';g.beginPath();g.arc(0,0,u*4.6,0,7);g.fill();g.scale(u*3.3,u*3.3);jobIcon(g,r.job);g.restore()}}
 function showTac(){const plan=tacView=='plan';if(!plan)unread=false;$('plan').hidden=!plan;$('radio').hidden=plan;
- $('swapview').innerHTML=(plan?'CHAT':'PLAN')+(unread?'<i></i>':'');if(plan){$('planname').textContent=TAC[P.team].play.name;drawPlan()}}
+ $('swapview').innerHTML=(plan?'CHAT':'PLAN')+(unread?'<i></i>':'');const re=!!TAC[P.team].regroup;$('nextplay').classList.toggle('hot',re);if(plan){$('planname').textContent=re?'REGROUP':TAC[P.team].play.name;drawPlan()}}
 function chatArrived(){if(tacView=='plan'&&!unread){unread=true;showTac()}}
 function toggleView(){tacView=tacView=='plan'?'chat':'plan';showTac()}
 // only #1 can change the plan
-function nextPlay(){if(P.rank!=1||over)return;setPlay(P.team,(TAC[P.team].i+1)%PLAYS.length);tacView='plan';showTac()}
-for(const[id,fn]of[['swapview',toggleView],['nextplay',nextPlay]])$(id).addEventListener('pointerdown',e=>{if(editing)return;e.preventDefault();e.stopPropagation();fn()});
-addEventListener('keydown',e=>{if(e.code=='Tab'){e.preventDefault();if(!e.repeat&&!editing)toggleView()}else if(e.code=='KeyF'&&!e.repeat&&!editing)nextPlay()});
+function nextPlay(){if(P.rank!=1||over||!P.alive)return;newPlan(P,(TAC[P.team].i+1)%PLAYS.length);tacView='plan';showTac()}
+// regroup clears the routes, so show the plan view with the swap button lit
+function callRegroup(){if(!editing&&regroup(P)){tacView='plan';showTac()}}
+const CMDS=['follow','cover','fall'];
+// END / CANCEL appears under whichever command is active
+function cmdSync(){CMDS.forEach((t,i)=>{const on=under(P,t).length>0;$('x'+(i+1)).style.visibility=on?'visible':'hidden';$('c'+(i+1)).classList.toggle('on',on)})}
+const press=i=>{if(editing||over||!P.alive)return;command(CMDS[i],P);cmdSync()};
+const stop=i=>{if(editing||over||!P.alive)return;endCmd(CMDS[i],P);cmdSync()};
+// keyboard: pressing again ends or cancels. Follow adds another while someone else is free to join
+function cmdKey(i){if(editing||over||!P.alive)return;const t=CMDS[i],mine=under(P,t);
+ const more=t=='follow'&&matesOf(P).some(b=>!mine.includes(b)&&b.pos.distanceTo(P.pos)<=RANGE.follow);
+ mine.length&&!more?stop(i):press(i)}
+for(const[id,fn]of[['swapview',toggleView],['nextplay',nextPlay],['regroup',callRegroup],...CMDS.flatMap((t,i)=>[['c'+(i+1),()=>press(i)],['x'+(i+1),()=>stop(i)]])])$(id).addEventListener('pointerdown',e=>{if(editing)return;e.preventDefault();e.stopPropagation();fn()});
+addEventListener('keydown',e=>{if(e.code=='Tab'){e.preventDefault();if(!e.repeat&&!editing)toggleView()}else if(e.repeat||editing)return;else if(e.code=='KeyF')nextPlay();else if(e.code=='Digit4')callRegroup();else{const i=['Digit1','Digit2','Digit3'].indexOf(e.code);if(i>=0)cmdKey(i)}});
 addEventListener('resize',()=>{if(tacView=='plan')drawPlan()});
-showTac();
+showTac();cmdSync();
