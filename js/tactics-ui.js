@@ -26,8 +26,8 @@ function drawPlan(){const g=planCv.getContext?.('2d');if(!g)return;const css=pla
  const list=[...mine.route].sort((a,b)=>a[0].isPlayer-b[0].isPlayer);
  for(const[e,r]of list){const pts=(TAC[P.team].regroup?[]:liveLine(e,r)).map(p=>[X(p.x),Y(p.z)]),n=pts.length-1;
   g.lineJoin=g.lineCap='round';g.strokeStyle=e.isPlayer?'#fff':'#ffffffa8';g.lineWidth=u*(e.isPlayer?1.7:1);
-  g.beginPath();g.moveTo(...pts[0]);for(let i=1;i<n;i++){const[x,y]=pts[i],[nx,ny]=pts[i+1],[px,py]=pts[i-1];g.arcTo(x,y,nx,ny,Math.min(u*3,Math.hypot(x-px,y-py)/2,Math.hypot(nx-x,ny-y)/2))}g.lineTo(...pts[n]);g.stroke();
-  g.fillStyle=e.isPlayer?'#35e06a':'#4fa3ff';g.beginPath();g.arc(...pts[0],u*(e.isPlayer?3:2.3),0,7);g.fill();
+  const off=!e.isPlayer&&e.alive&&!!(e.order?.help||e.cmd||e.cvr);g.setLineDash(off?[u*2,u*2]:[]);g.beginPath();g.moveTo(...pts[0]);for(let i=1;i<n;i++){const[x,y]=pts[i],[nx,ny]=pts[i+1],[px,py]=pts[i-1];g.arcTo(x,y,nx,ny,Math.min(u*3,Math.hypot(x-px,y-py)/2,Math.hypot(nx-x,ny-y)/2))}g.lineTo(...pts[n]);g.stroke();g.setLineDash([]);
+  g.fillStyle=e.isPlayer?'#35e06a':'#4fa3ff';g.beginPath();g.arc(...pts[0],u*(e.isPlayer?3:2.3),0,7);g.fill();if(off){g.strokeStyle='#ffb02e';g.lineWidth=u*.9;g.beginPath();g.arc(...pts[0],u*4,0,7);g.stroke()}
   // the symbol at the tip, on a dark disc so it reads over lines and buildings
   g.save();g.translate(...pts[n]);g.fillStyle='#0e1116e6';g.beginPath();g.arc(0,0,u*4.6,0,7);g.fill();g.scale(u*3.3,u*3.3);jobIcon(g,r.job);g.restore()}}
 function showTac(){const plan=tacView=='plan';if(!plan)unread=false;$('plan').hidden=!plan;$('radio').hidden=plan;
