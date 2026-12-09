@@ -87,6 +87,30 @@ Hand-written plans, not randomly generated, so each route has a reason. Start wi
 - The Germans use the same playbook turned 180 degrees. The town is close to symmetrical but not exact, so each waypoint snaps to walkable ground and long range spots are chosen per side.
 - The German #1 keeps a plan until it is clearly failing (for example 4 deaths with no kills), then picks another. At most one change per 45s.
 
+### Route rules
+Every route is designed by hand for a reason. No random or auto-generated lines.
+
+**Where each job's line ends**
+| Job | Must end |
+|---|---|
+| Reticle | Inside a building, at a window (upstairs where there is one) that can really see what the plan is attacking. |
+| Gun | At the objective, arriving from the side the plan calls for. |
+| Wall | Beside solid cover, close to its attacker's route, with a clear shot past the attacker. |
+| Shield | Behind the attack, at cover with a wide view of the way enemies would sneak in. |
+
+**How lines are drawn**
+- Go around buildings and cover, never through a wall. A line enters a building only through a door or window.
+- Follow cover and building edges; cross open street at the shortest point.
+- The drawn line is the path the bot actually takes, with corners smoothed.
+- Routes don't pile on top of each other. Where two must share a stretch, draw them side by side so both can be followed.
+- A route may loop around a building when that gets a better angle.
+- The map still shows only buildings, so a bend around small cover is smoothed out unless it matters to the plan.
+
+**Checks before a plan ships**
+- A script confirms every route is walkable from base to end, no segment cuts a wall, every reticle end is inside a building with line of sight to the objective, and every wall and shield end is next to cover.
+- Each plan is then looked at as a picture for readability.
+- Both sides are checked separately, since the town isn't perfectly symmetrical. Where turning a route 180 degrees breaks a rule, the German side gets its own waypoints.
+
 ## 4. Code layout
 | File | Change |
 |---|---|
@@ -99,7 +123,7 @@ Hand-written plans, not randomly generated, so each route has a reason. Start wi
 Silent sharing of enemy sightings between bots stays; it just no longer prints.
 
 ## 5. Build stages
-1. **Playbook and plan view.** Plan data, drawing, swap button, view toggle, ranks. Check: every waypoint is reachable, the box fits phone landscape, portrait and desktop.
+1. **Playbook and plan view.** Plan data, drawing, swap button, view toggle, ranks. Check: every plan passes the route rules above, the box fits phone landscape, portrait and desktop.
 2. **Bots run the plan.** Four job behaviours, no timed plan changes, German leader. Check in simulation: bots reach their end points and stay reasonably spread.
 3. **Player commands.** Follow, cover fire, fall back, regroup, end and cancel, keys. Check: ranges, rank override, timeouts, death and respawn.
 4. **Chat and bot-to-bot teamwork.** Quiet messages, "cover me" pushes with real suppressing fire. Check: a covered push survives more often than an uncovered one, and the message rate stays low.
