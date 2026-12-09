@@ -4,7 +4,7 @@ const tmp=new THREE.Vector3();
 const angWrap=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
 const rand=(a,b)=>a+Math.random()*(b-a);
 const yawTo=(b,p)=>Math.atan2(-(p.x-b.pos.x),-(p.z-b.pos.z));
-function resetBrain(e){Object.assign(e,{order:null,jobSay:0,sayT:0,blind:0,push:0,dest:null,path:[],wait:0,threat:null,threatT:0,hurtT:0,flinch:0,peeking:false,peekT:0,lowT:0,prevX:e.pos.x,prevZ:e.pos.z,peekSpot:null,cover:null,watch:0,watchT:0,strafe:1,strafeT:0,fightT:0,repath:0,stuck:0})}
+function resetBrain(e){Object.assign(e,{order:null,sayT:0,advT:rand(2,4),blind:0,push:0,dest:null,path:[],wait:0,threat:null,threatT:0,hurtT:0,flinch:0,peeking:false,peekT:0,lowT:0,prevX:e.pos.x,prevZ:e.pos.z,peekSpot:null,cover:null,watch:0,watchT:0,strafe:1,strafeT:0,fightT:0,repath:0,stuck:0})}
 // shot at: remember where it came from and get to cover right away
 function botHurt(b,from){if(b.moving&&b.stance=='stand'&&onGround(b)&&Math.random()<.5)botSlide(b);b.threat=from.pos.clone();b.threatT=7;b.hurtT=2.5;b.flinch=.35;b.heard=b.threat.clone();b.alert=3;b.cover=null;b.dest=null;b.peeking=false;b.peekT=rand(.5,1.2);b.wait=0;callHelp(b,from)}
 // same slide as the player, along the way the bot is running, only if there is room
@@ -23,17 +23,16 @@ function nextHop(b,goal,th){const here=Math.hypot(b.pos.x-goal.x,b.pos.z-goal.z)
 // is a teammate standing in the line of fire?
 function mateInWay(b,a,c){const dx=c.x-a.x,dz=c.z-a.z,l2=dx*dx+dz*dz||1;return ALL.some(o=>{if(o===b||o.team!=b.team||!o.alive||Math.abs(o.pos.y-b.pos.y)>1.5)return false;
  const t=((o.pos.x-a.x)*dx+(o.pos.z-a.z)*dz)/l2;return t*Math.sqrt(l2)>.8&&t<1&&Math.hypot(a.x+dx*t-o.pos.x,a.z+dz*t-o.pos.z)<.5})}
-// upstairs: walk to the stairs, climb, watch from a window for a while, come back down
-function perchStep(b,dt){const p=b.perch;if(!p){b.perchT-=dt;if(b.perchT>0||b.order?.job!='support'||b.target||b.hurtT>0||b.down)return null;b.perchT=rand(4,9);
-  const h=houses.find(h=>Math.hypot(h.route[0].x-b.pos.x,h.route[0].z-b.pos.z)<28&&!BOTS.some(o=>o.alive&&o.perch&&o.perch.h===h));if(!h)return null;
-  b.perch={h,i:0,down:false,stay:rand(7,14),t:0};setDest(b,h.route[0]);return null}
- const r=p.h.route,w=r[p.i],dx=w.x-b.pos.x,dz=w.z-b.pos.z,l=Math.hypot(dx,dz);p.t+=dt;
- const end=()=>{b.perch=null;b.dest=null;b.perchT=rand(12,25)};
+// upstairs: walk to the stairs, climb, work the windows, come back down when the job takes them elsewhere
+function perchStep(b,dt){const p=b.perch;if(!p)return null;const o=b.order,r=p.h.route,top=r.length-1;
+ const end=()=>{b.perch=null;b.dest=null};
+ if(!p.down&&(!o||o.tac!==TAC[b.team]||o.help||o.job!='reticle'||lotAt(r[0])!=o.house)){p.down=true;p.t=0;if(p.i==top||p.win)p.i=top-1;p.win=null;if(p.i<1&&b.pos.y<.3){end();return null}}
+ if(!p.down&&(p.win||p.i==top&&Math.hypot(r[top].x-b.pos.x,r[top].z-b.pos.z)<.6)){p.t=0;p.winT-=dt; // up top: any window, facing the fight
+  if(!p.win||p.winT<=0&&!b.target){p.win=windowFor(lotAt(r[0]),true,objective(b.team));p.winT=rand(6,11)}
+  const dx=p.win.x-b.pos.x,dz=p.win.z-b.pos.z,l=Math.hypot(dx,dz);return{dir:l<.3?null:{x:dx/l,z:dz/l},face:Math.atan2(-p.win.nx,-p.win.nz)}}
+ const w=r[p.i],dx=w.x-b.pos.x,dz=w.z-b.pos.z,l=Math.hypot(dx,dz);p.t+=dt;
  if(p.t>15){end();return null} // lost: give up
- if(l<(p.i?.45:.9)){p.t=0;
-  if(!p.down){if(p.i<r.length-1)p.i++;else{p.t=0;p.stay-=dt;if(p.stay<=0){p.down=true;p.i--}return{dir:null}}}
-  else if(p.i>0)p.i--;else{end();return null}
-  return{dir:null}}
+ if(l<(p.i?.45:.9)){p.t=0;if(!p.down){if(p.i<top)p.i++}else if(p.i>0)p.i--;else{end();return null}return{dir:null}}
  if(p.i==0&&!p.down){if(!b.dest)setDest(b,w);return{dir:follow(b,dt)||{x:dx/l,z:dz/l}}}
  return{dir:{x:dx/l,z:dz/l}}}
 function setDest(b,s){b.dest={x:s.x,z:s.z};b.path=findPath(b.pos.x,b.pos.z,s.x,s.z,costFor(b));b.repath=4}
@@ -76,10 +75,13 @@ function botThink(b,dt){
   // a hit knocks the aim off: a moment before they can fight it, then they drag it back onto the target
   const grip=5*Math.max(0,Math.min(1,1-b.flinch/.2));
   turnTo(b,wantYaw,dt,grip);b.pitch+=Math.max(-grip*dt,Math.min(grip*dt,wantPitch-b.pitch));
-  dryCheck(b);
+  dryCheck(b);checkOrder(b);
+  const job=b.order.help?'help':b.order.job,posted=job=='reticle'&&b.order.done&&lotAt(b.pos)==b.order.house;
   // get behind something, then alternate between hiding and peeking
   b.fightT-=dt;
-  if(!b.cover&&hd>7&&(b.hurtT>0||b.fightT<=0)){const s=findCover(b,t.pos,12);if(s){b.cover=s;setDest(b,s);b.peekT=rand(.4,1);b.peeking=false}else stance=hd>30?'prone':'crouch'}
+  if(!b.cover&&!b.perch&&hd>7&&(b.hurtT>0||!posted&&b.fightT<=0)){const s=findCover(b,t.pos,12);if(s){b.cover=s;setDest(b,s);b.peekT=rand(.4,1);b.peeking=false}else stance=hd>30?'prone':'crouch'}
+  // attackers keep gaining ground: when not being hit, bound to cover closer in
+  if(job=='gun'&&b.hurtT<=0&&hd>14&&b.hp>40){b.advT-=dt;if(b.advT<=0){b.advT=rand(2.5,5);const s=nextHop(b,t.pos,t.pos);if(s){b.cover=s;setDest(b,s);b.peeking=false;b.peekT=rand(.3,.8)}}}
   const moving=b.cover&&!b.peeking&&b.dest;
   if(moving){dir=follow(b,dt);sprint=!!dir&&b.hurtT>0&&Math.hypot(b.dest.x-b.pos.x,b.dest.z-b.pos.z)>6}
   else if(b.cover){b.peekT-=dt;
@@ -92,7 +94,7 @@ function botThink(b,dt){
    b.strafeT-=dt;if(b.strafeT<=0){b.strafeT=rand(.3,.9);b.strafe*=-1}
    const a=yawTo(b,t.pos);dir={x:Math.cos(a)*b.strafe,z:-Math.sin(a)*b.strafe};stance='stand'}
   // no shot for a few seconds (target covered, or a squadmate in the way): move up instead of waiting forever
-  b.blind=clear(eye,c)&&!mateInWay(b,eye,c)?0:b.blind+dt;if(b.blind>3){b.blind=0;b.push=rand(1.5,3);b.cover=null;setDest(b,t.pos)}
+  b.blind=clear(eye,c)&&!mateInWay(b,eye,c)?0:b.blind+dt;if(b.blind>3&&(job=='gun'||job=='help'||job=='wall')){b.blind=0;b.push=rand(1.5,3);b.cover=null;setDest(b,t.pos)}
   b.push-=dt;if(b.push>0&&hd>7){dir=follow(b,dt);stance='stand'}
   b.react-=dt;
   // full auto at the player's fire rate; like you, no shooting while sprinting
@@ -114,8 +116,7 @@ function botThink(b,dt){
    let focus=b.heard||b.threat,cd=60;if(!focus)for(const c of SQ[b.team].contacts.values()){const d=Math.hypot(c.x-b.pos.x,c.z-b.pos.z);if(d<cd){cd=d;focus=c}}
    turnTo(b,focus?yawTo(b,focus)+b.watch*.35:yawTo(b,{x:b.pos.x*.5,z:-baseZ(b.team)})+b.watch,dt,4)}
   if(sprint&&dir)turnTo(b,Math.atan2(-dir.x,-dir.z),dt,14)}
- if(b.perch&&b.order?.job!='support'){b.perch=null;b.dest=null}
- const up=perchStep(b,dt);if(up){dir=up.dir;sprint=false;stance='stand';b.cover=null;if(!b.target&&dir)turnTo(b,Math.atan2(-dir.x,-dir.z),dt,10);else if(!b.target)turnTo(b,(b.perch&&b.perch.h.front<0?0:Math.PI)+b.watch,dt,3)}
+ const up=perchStep(b,dt);if(up){dir=up.dir;sprint=false;stance='stand';b.cover=null;if(!b.target&&dir)turnTo(b,Math.atan2(-dir.x,-dir.z),dt,10);else if(!b.target&&up.face!=null)turnTo(b,up.face+b.watch*.4,dt,3)}
  b.stance=dir?'stand':stance; // on the move they run upright; crouch and prone are for holding still
  // sliding, rolling over and the moment after: stay down
  b.lowT-=dt;
@@ -129,7 +130,7 @@ function botThink(b,dt){
  b.prevX=b.pos.x;b.prevZ=b.pos.z;
  let mx=0,mz=0;if(dir){const sn=Math.sin(b.yaw),cs=Math.cos(b.yaw);mx=dir.x*cs-dir.z*sn;mz=dir.x*sn+dir.z*cs}
  const prog=moveBody(b,mx,mz,sprint&&mz<-.5,dt);
- if(dir&&prog<.25){if(b.perch&&b.stuck>1){b.perch=null;b.perchT=rand(8,15)}b.stuck+=dt;if(b.stuck>.4)jump(b);if(b.stuck>1.4){b.stuck=0;b.dest=null;b.cover=null}}else b.stuck=0;
+ if(dir&&prog<.25){if(b.perch&&b.stuck>1)b.perch=null;b.stuck+=dt;if(b.stuck>.4)jump(b);if(b.stuck>1.4){b.stuck=0;b.dest=null;b.cover=null}}else b.stuck=0;
 }
 // one pose routine for the player and the bots, so everyone slides and rolls the same way
 function pose(b,dt){const k=Math.min(1,dt*8);b.crouch+=((b.stance=='crouch')-b.crouch)*k;b.prone+=((b.stance=='prone')-b.prone)*k;b.sup+=((b.supine&&b.stance=='prone'?1:0)-b.sup)*Math.min(1,dt*9);

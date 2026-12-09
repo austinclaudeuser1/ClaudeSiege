@@ -1,7 +1,7 @@
-// squad.js: Team brain: shared enemy sightings, team plans, per-soldier jobs and routes, helping out, and the radio feed.
-// Nobody follows a leader. Each bot has its own job and route; they only share what they know.
+// squad.js: Team brain: shared enemy sightings, carrying out the plan's routes and jobs, helping out, German plan changes, and the radio feed.
+// The plan (plays.js) is a plan, not a script: bots fight, detour, help each other and then pick their job back up.
 const SQ={};
-const newSquad=()=>({contacts:new Map(),danger:new Float32Array(NW*NW),plan:null,planT:1,age:0,focus:null,helpT:0,said:{},tick:0});
+const newSquad=()=>({contacts:new Map(),danger:new Float32Array(NW*NW),streak:0,changed:0,age:0,helpT:0,said:{},tick:0});
 function resetSquads(){for(const t in TEAMS)SQ[t]=newSquad();radioClear()}
 // ---------- map knowledge ----------
 // "forward" is toward the enemy; left/right are as seen by a team facing that way
@@ -44,67 +44,84 @@ function report(b,enemy,pos,seen){const q=SQ[b.team];if(!q||!enemy.alive)return;
   say(b,`${near>1?near+' enemies':'Contact'}, ${areaName(b.team,pos)}`,'c'+areaName(b.team,pos),9)}}
 // where most of the known enemies are, newest sightings counting most
 function enemyFocus(q){let best=null,bs=0;for(const c of q.contacts.values()){let v=0;for(const o of q.contacts.values())if(Math.hypot(o.x-c.x,o.z-c.z)<16)v+=1-o.t/20;if(v>bs){bs=v;best=c}}return best&&{x:best.x,z:best.z}}
-// ---------- plans ----------
-const PLANS={
- pincer:{title:'PINCER',jobs:['left','right','support','assault','left'],call:a=>`Pincer ${a}. Hit them from both sides`},
- left:{title:'LEFT HOOK',jobs:['left','support','left','assault','support'],call:a=>`Left hook on ${a}, others pin them`},
- right:{title:'RIGHT HOOK',jobs:['right','support','right','assault','support'],call:a=>`Right hook on ${a}, others pin them`},
- sweep:{title:'SPREAD SWEEP',jobs:['left','right','assault','support','left'],call:()=>`Spread out and sweep every lane`},
- ambush:{title:'AMBUSH',jobs:['support','hold','hold','support','hold'],call:()=>`Hold up. Find cover and let them come`}};
-const JOBSAY={left:'Taking the left flank',right:'Taking the right flank',assault:'Pushing up the middle',support:"I'll overwatch",hold:'Digging in here'};
-const JOBLANE={left:1,right:-1,assault:0,support:0,hold:0};
+// ---------- carrying out the plan ----------
 const squadBots=team=>BOTS.filter(b=>b.team==team&&b.alive);
-function makePlan(team){const q=SQ[team],mates=squadBots(team);if(!mates.length)return;
- const f=enemyFocus(q),up=ALL.filter(e=>e.team==team&&e.alive).length,foes=ALL.filter(e=>e.team!=team&&e.alive).length,last=q.plan&&q.plan.name;
- let names=f?['pincer','left','right']:['sweep','sweep','pincer'];
- if(up<=2&&foes>up)names=['ambush'];else if(Math.random()<.1)names=['ambush'];
- names=names.filter(n=>n!=last||names.length<2);const name=names[(Math.random()*names.length)|0],P_=PLANS[name];
- q.plan={name,title:P_.title,jobs:P_.jobs};q.planT=name=='ambush'?rand(14,20):rand(25,38);q.focus=f;
- say(mates[(Math.random()*mates.length)|0],P_.call(f?areaName(team,f):'their end'),null,0,true);
- // hand out jobs: whoever is already closest to a lane takes it
- const free=[...mates];for(const job of P_.jobs){if(!free.length)break;const x=laneX(team,JOBLANE[job]);
-  free.sort((a,b)=>Math.abs(a.pos.x-x)-Math.abs(b.pos.x-x));giveJob(free.shift(),job)}
- radioDraw()}
-function giveJob(b,job){b.order={job,stage:0,spot:null,t:0,hold:0};b.dest=null;b.cover=null;b.wait=rand(0,1.2);b.jobSay=rand(1,5)}
-// a bot with no job (just respawned) takes whichever part of the plan is thinnest
-function joinPlan(b){const q=SQ[b.team],jobs=q.plan?q.plan.jobs:PLANS.sweep.jobs,have={};for(const o of squadBots(b.team))if(o.order)have[o.order.job]=(have[o.order.job]||0)+1;
- let best=jobs[0],bs=-1e9;const want={};for(const j of jobs)want[j]=(want[j]||0)+1;for(const j in want){const v=want[j]-(have[j]||0);if(v>bs){bs=v;best=j}}giveJob(b,best)}
-// ---------- carrying out a job ----------
-// the point this team is working toward: the enemy if known, otherwise further into their half
-function objective(team){const q=SQ[team];return enemyFocus(q)||q.focus||openSpot(0,fwdOf(team)*(q.age%90<45?8:28))}
-// next place this bot wants to be
-function nextSpot(b){const o=b.order,team=b.team,f=fwdOf(team),at=objective(team),lane=JOBLANE[o.job];
- if(o.job=='help')return firingSpot(b,o.at,8,32,Math.sign(b.pos.x-o.at.x)||1)||openSpot(o.at.x,o.at.z-f*8);
- if(o.job=='hold'){const x=laneX(team,((b.slot%3)-1))+rand(-9,9),z=-f*rand(8,24);return firingSpot(b,openSpot(x*.5,z+f*18),8,30,Math.sign(x))||openSpot(x,z)}
- if(o.job=='support')return firingSpot(b,at,16,42)||openSpot(at.x+rand(-14,14),at.z-f*20);
- if(o.job=='assault')return o.stage?firingSpot(b,at,5,18)||openSpot(at.x,at.z):openSpot(rand(-7,7),at.z-f*18);
- // flanks: run wide first, then come at the enemy from the side
- if(!o.stage)return openSpot(laneX(team,lane)+rand(-6,6),at.z-f*rand(4,14));
- return firingSpot(b,at,6,24,lane*f)||openSpot(at.x+lane*f*10,at.z)}
+const playAim=team=>{const[x,z]=TAC[team].play.aim,s=team=='us'?1:-1;return{x:x*s,z:z*s}};
+// the point this team is working toward: the enemy if known, otherwise what the plan is aimed at
+const objective=team=>enemyFocus(SQ[team])||openSpot(playAim(team).x,playAim(team).z);
+const lotAt=p=>lots.findIndex(([a,b,c,d])=>p.x>a&&p.x<b&&p.z>c&&p.z<d);
+const upstairsOf=i=>houses.find(h=>lotAt(h.route[0])==i);
+// the drawn line cut into short legs
+function legs(line){const out=[];for(let i=1;i<line.length;i++){const a=line[i-1],c=line[i],n=Math.ceil(Math.hypot(c.x-a.x,c.z-a.z)/9);for(let k=1;k<=n;k++)out.push(openSpot(a.x+(c.x-a.x)*k/n,a.z+(c.z-a.z)*k/n))}
+ return out.length?out:[line[0]]}
+// a fresh order from the current plan. Joining part way along picks the nearest stretch of the line
+function takeOrder(b){const tac=TAC[b.team],r=tac.route.get(b),line=routeLine(r,b.team),path=legs(line);let i=0,bd=1e9;
+ path.forEach((p,k)=>{const d=Math.hypot(p.x-b.pos.x,p.z-b.pos.z);if(d<bd){bd=d;i=k}});
+ const end=path[path.length-1];
+ b.order={tac,job:r.job,path,i,end,done:false,spot:null,hold:0,help:null,house:r.job=='reticle'?lotAt(end):-1,idle:0};b.dest=null;b.cover=null;b.wait=rand(0,.8)}
+// make sure the order matches the current plan (a new plan takes effect at once)
+function checkOrder(b){if(!b.order||b.order.tac!==TAC[b.team])takeOrder(b)}
+// walk to a spot, cover to cover when there is danger. Returns null once there
+function travel(b,spot,dt,near=1.8){const left=Math.hypot(spot.x-b.pos.x,spot.z-b.pos.z);if(left<near){b.dest=null;return null}
+ if(!b.dest){if(b.wait>0){b.wait-=dt;return{dir:null,stance:'crouch'}}setDest(b,(b.threat&&left>12&&nextHop(b,spot,b.threat))||spot)}
+ else if(!b.threat&&Math.hypot(b.dest.x-spot.x,b.dest.z-spot.z)>4)setDest(b,spot);
+ const dir=follow(b,dt);if(!dir)b.wait=b.threat?rand(.4,1.2):0;return{dir,sprint:!!dir&&(left>10||!!b.threat),stance:'crouch'}}
+// go to a spot, stay a while, then pick another
+function roam(b,dt,pick,lo,hi){const o=b.order;if(!o.spot){o.spot=pick();o.hold=rand(lo,hi);b.dest=null}
+ const m=travel(b,o.spot,dt);if(m)return m;o.hold-=dt;if(o.hold<=0)o.spot=null;return{dir:null,stance:'crouch'}}
+// the attacker a support soldier sticks with (the player counts)
+function attackerFor(b){let best=null,bd=1e9;for(const[e,r]of b.order.tac.route){if(r.job!='gun'||!e.alive||e===b)continue;const p=routeLine(r,b.team),end=p[p.length-1],d=Math.hypot(end.x-b.order.end.x,end.z-b.order.end.z);if(d<bd){bd=d;best=e}}return best}
+// cover a little behind a teammate, with a view of the enemy
+function behind(b,m,at){const f=fwdOf(b.team);let best=null,bs=-1e9;for(const s of coverSpots){const d=Math.hypot(s.x-m.pos.x,s.z-m.pos.z);if(d<3.5||d>11||(s.z-m.pos.z)*f>2||room(b,s.x,s.z)<3)continue;
+  const v=-d+(los(s.x,CFG.eye.stand,s.z,at.x,1.2,at.z)?8:0)+Math.random()*3;if(v>bs){bs=v;best=s}}
+ return best||openSpot(m.pos.x,m.pos.z-f*5)}
+// ground-floor and upstairs window positions of a building, each with the way it faces
+function windowsOf(i,up){const[x0,x1,z0,z1]=lots[i],cx=(x0+x1)/2,cz=(z0+z1)/2,w=x1-x0,d=z1-z0,h=upstairsOf(i),front=h?h.front:Math.sign(-cz)||1,fz=cz+front*(d/2-.75);
+ const list=up?[[cx-w*.28,fz,0,front],[cx+w*.2,fz,0,front],[x1-.75,cz-d*.18,1,0],[x1-.75,cz+d*.22,1,0]]
+  :[[cx-w*.31,fz,0,front],[cx+w*.31,fz,0,front],[x0+.75,cz+front*.8,-1,0]];
+ return list.map(([x,z,nx,nz])=>({x,z,nx,nz}))}
+// the window that best faces a point
+function windowFor(i,up,at){const[x0,x1,z0,z1]=lots[i],dx=at.x-(x0+x1)/2,dz=at.z-(z0+z1)/2,l=Math.hypot(dx,dz)||1;let best=null,bs=-1e9;
+ for(const w of windowsOf(i,up)){const v=(w.nx*dx+w.nz*dz)/l+Math.random()*.5;if(v>bs){bs=v;best=w}}return best}
+const seesFrom=(i,at)=>[false,!!upstairsOf(i)].some((up,k)=>(k==0||up)&&windowsOf(i,up).some(w=>los(w.x,up?4.8:CFG.eye.stand,w.z,at.x,1.2,at.z)));
+// no view of the fight from here: is there a better building that nobody else is using?
+function betterHouse(b,at){const o=b.order;let best=-1,bd=1e9;lots.forEach(([x0,x1,z0,z1],i)=>{if(i==o.house||squadBots(b.team).some(m=>m!==b&&m.order&&m.order.house==i))return;
+  const x=(x0+x1)/2,z=(z0+z1)/2,d=Math.hypot(x-b.pos.x,z-b.pos.z),r=Math.hypot(x-at.x,z-at.z);if(d<bd&&d<40&&r<45&&seesFrom(i,at)){bd=d;best=i}});return best}
+function longRange(b,dt){const o=b.order,at=objective(b.team);if(o.house<0)return roam(b,dt,()=>firingSpot(b,at,20,45)||o.end,8,14);
+ o.idle=b.target?0:o.idle+dt;
+ if(o.idle>14){o.idle=0;if(enemyFocus(SQ[b.team])&&!seesFrom(o.house,at)){const n=betterHouse(b,at);if(n>=0){o.house=n;o.spot=null;say(b,'Moving to a better window','window',20)}}}
+ if(b.perch)return{dir:null,stance:'stand'}; // perchStep (bots.js) does the climbing and the windows
+ const h=upstairsOf(o.house),inside=lotAt(b.pos)==o.house;
+ if(h&&inside){b.perch={h,i:0,down:false,t:0,win:null,winT:0};setDest(b,h.route[0]);return{dir:null,stance:'stand'}}
+ if(!o.spot){o.spot=snapFree(windowFor(o.house,false,at));o.hold=rand(6,11);b.dest=null}
+ const m=travel(b,o.spot,dt,.8);if(m)return m;o.hold-=dt;if(o.hold<=0)o.spot=null;return{dir:null,stance:'stand'}}
 // returns {dir, sprint, stance} for a bot with nothing more urgent to do
-function orderStep(b,dt){if(!b.order)joinPlan(b);const o=b.order,q=SQ[b.team];
- if(b.jobSay>0){b.jobSay-=dt;if(b.jobSay<=0&&JOBSAY[o.job])say(b,JOBSAY[o.job],'j'+o.job,10)}
- if(o.job=='help'&&(o.t+=dt)>12){joinPlan(b);return{dir:null,stance:'crouch'}}
- if(!o.spot){b.wait-=dt;if(b.wait>0)return{dir:null,stance:'crouch'};o.spot=nextSpot(b);o.hold=0;b.dest=null}
- const left=Math.hypot(o.spot.x-b.pos.x,o.spot.z-b.pos.z);
- if(left<1.8){ // arrived
-  if(!o.hold){o.hold=o.job=='support'||o.job=='hold'?rand(7,13):o.job=='help'?rand(3,6):o.stage?rand(2.5,5):rand(.4,1.2);b.dest=null;
-   if(o.job=='support')say(b,`Watching ${areaName(b.team,objective(b.team))}`,'watch',14);else if(o.stage&&(o.job=='left'||o.job=='right'))say(b,`In position on the ${o.job}`,'pos'+o.job,12)}
-  o.hold-=dt;if(o.hold<=0){o.spot=null;o.stage=1;if(o.job=='help')joinPlan(b)}return{dir:null,stance:'crouch'}}
- // move there cover to cover
- if(!b.dest){if(b.wait>0){b.wait-=dt;return{dir:null,stance:'crouch'}}
-  setDest(b,(left>18&&nextHop(b,o.spot,b.threat))||o.spot)}
- const dir=follow(b,dt);if(!dir)b.wait=b.threat?rand(.4,1.4):rand(0,.3);
- return{dir,sprint:!!dir&&(left>10||!!b.threat),stance:'crouch'}}
+function orderStep(b,dt){checkOrder(b);const o=b.order,team=b.team;
+ if(o.help){o.help.t-=dt;if(!o.help.spot)o.help.spot=firingSpot(b,o.help.at,8,32,Math.sign(b.pos.x-o.help.at.x)||1)||openSpot(o.help.at.x,o.help.at.z-fwdOf(team)*8);
+  const m=travel(b,o.help.spot,dt);if(!m)o.help.t=Math.min(o.help.t,4);if(o.help.t<=0){takeOrder(b);return{dir:null,stance:'crouch'}}return m||{dir:null,stance:'crouch'}}
+ // (an attacker who has only just respawned, far back, is left to catch up on their own)
+ let mate=o.job=='wall'?attackerFor(b):null;if(mate&&mate.pos.distanceTo(b.pos)>26&&(b.pos.z-mate.pos.z)*fwdOf(team)>0)mate=null;
+ if(!o.done){const p=o.path[o.i],last=o.i==o.path.length-1;
+  // support doesn't run off ahead of its attacker, and goes straight to them once they are past
+  if(mate){const gap=mate.pos.distanceTo(b.pos),ahead=(b.pos.z-mate.pos.z)*fwdOf(team);
+   if(gap>14&&ahead>0)return{dir:null,stance:'crouch'};if(gap>16&&ahead<-8){o.done=true;return{dir:null,stance:'crouch'}}}
+  const m=travel(b,p,dt,last&&o.job=='reticle'?1:2.2);if(m)return m;if(last)o.done=true;else o.i++;return{dir:null,stance:'stand'}}
+ if(o.job=='reticle')return longRange(b,dt);
+ // support: keep cover just behind the attacker
+ if(mate){if(o.spot&&Math.hypot(o.spot.x-mate.pos.x,o.spot.z-mate.pos.z)>12)o.spot=null;return roam(b,dt,()=>behind(b,mate,objective(team)),3,6)}
+ // attacker: keep pressing, onto known enemies or through the target area
+ if(o.job=='gun')return roam(b,dt,()=>{const f=enemyFocus(SQ[team]);if(f)return firingSpot(b,f,5,18)||openSpot(f.x,f.z);const a=playAim(team);return openSpot(a.x+rand(-12,12),a.z+rand(-6,14)*fwdOf(team))},1.5,4);
+ // guard (and support with nobody left to support): hold cover near the end of the line
+ return roam(b,dt,()=>{const c=coverSpots.filter(s=>Math.hypot(s.x-o.end.x,s.z-o.end.z)<7&&room(b,s.x,s.z)>3);return c[Math.random()*c.length|0]||o.end},7,13)}
 // ---------- helping out ----------
 // someone is in trouble: the nearest free teammate moves to get an angle on the shooter
 function callHelp(v,from){const q=SQ[v.team];if(!q)return;const pos={x:from.pos.x,z:from.pos.z};
  if(!v.isPlayer)report(v,from,pos,false);else q.contacts.set(from,{...pos,t:0,seen:true});
  if(q.helpT>0)return;
- const h=squadBots(v.team).filter(o=>o!==v&&!o.target&&o.hurtT<=0&&o.order&&o.order.job!='help'&&o.pos.distanceTo(v.pos)<45).sort((a,b)=>a.pos.distanceTo(v.pos)-b.pos.distanceTo(v.pos))[0];
+ const h=squadBots(v.team).filter(o=>o!==v&&!o.target&&o.hurtT<=0&&o.order&&!o.order.help&&o.pos.distanceTo(v.pos)<45).sort((a,b)=>a.pos.distanceTo(v.pos)-b.pos.distanceTo(v.pos))[0];
  if(!h)return;q.helpT=6;
  if(!v.isPlayer)say(v,`Taking fire, ${areaName(v.team,v.pos)}!`,'hurt',7,true);
- giveJob(h,'help');h.order.at=pos;h.wait=0;h.jobSay=0;h.perch=null;
+ h.order.help={at:pos,t:12,spot:null};h.order.spot=null;h.dest=null;h.cover=null;h.wait=0;
  say(h,v.isPlayer?`Hang on, coming to cover you`:`Moving to help ${v.name}`,null,0,true)}
 function squadDeath(v,from){const q=SQ[v.team],e=SQ[from.team];if(!q||!e)return;
  stampCost(q.danger,v.pos.x,v.pos.z,7,5);
@@ -112,14 +129,16 @@ function squadDeath(v,from){const q=SQ[v.team],e=SQ[from.team];if(!q||!e)return;
  const mate=squadBots(v.team).filter(o=>o!==v).sort((a,b)=>a.pos.distanceTo(v.pos)-b.pos.distanceTo(v.pos))[0];
  if(mate){report(mate,from,from.pos,false);say(mate,`${v.isPlayer?'You went':v.name+' is'} down, ${areaName(v.team,v.pos)}`,'down',4,true)}
  if(!from.isPlayer&&e.contacts.size<2)say(from,'Got one!','kill',9);
- v.order=null}
+ v.order=null;q.streak++;e.streak=0}
+// the German #1 keeps a plan until it is clearly failing: 4 deaths with nothing to show for it, and at most one change per 45s
+// (your team's plan only changes when you change it)
+function enemyLeader(team){const q=SQ[team];if(team==P.team||q.streak<4||q.age-q.changed<45||!BOTS.some(b=>b.team==team&&b.rank==1&&b.alive))return;
+ q.streak=0;q.changed=q.age;setPlay(team,(TAC[team].i+1+(Math.random()*(PLAYS.length-1)|0))%PLAYS.length)}
 function squadUpdate(dt){radioGap-=dt;let redraw=false;
  for(let i=radioLog.length-1;i>=0;i--){const m=radioLog[i],was=m.t<4;m.t-=dt;if(m.t<=0){radioLog.splice(i,1);redraw=true}else if(!was&&m.t<4)redraw=true}
- for(const team in TEAMS){const q=SQ[team];q.age+=dt;q.planT-=dt;q.helpT-=dt;
+ for(const team in TEAMS){const q=SQ[team];q.age+=dt;q.helpT-=dt;
   for(const[e,c]of q.contacts){c.t+=dt;if(c.t>18||!e.alive)q.contacts.delete(e)}
-  q.tick+=dt;if(q.tick>1){const k=Math.exp(-q.tick/30);for(let i=0;i<q.danger.length;i++)q.danger[i]*=k;q.tick=0;
-   // fresh sightings with no plan built around them: don't wait for the timer
-   const f=enemyFocus(q);if(f&&q.plan&&!q.focus&&q.planT>6)q.planT=rand(2,5)}
-  if(q.planT<=0)makePlan(team)}
+  q.tick+=dt;if(q.tick>1){const k=Math.exp(-q.tick/30);for(let i=0;i<q.danger.length;i++)q.danger[i]*=k;q.tick=0}
+  enemyLeader(team)}
  if(redraw)radioDraw()}
 resetSquads();
