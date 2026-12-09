@@ -3,7 +3,7 @@
 Original browser FPS (5v5 team deathmatch, US vs German; 1 player + 9 bots; base for a future nuclear-plans raid mode). Plain JavaScript + three.js r128 from a CDN. No build step: open `index.html`.
 
 ## Working on this (for AI assistants — save tokens)
-Read only the file you need. Every file starts with a one-line comment saying what it holds.
+Read only the file you need. Every file starts with a one-line comment saying what it holds. Planned work is in `PLAN.md`.
 
 | File | What's in it |
 |---|---|

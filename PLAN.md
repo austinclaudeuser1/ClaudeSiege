@@ -1,0 +1,111 @@
+# Tactics update: playbook, local chat, commands
+
+Status: **planned, not built.** Build one stage at a time, in order. Each stage must leave the game playable.
+
+Goal: a coordinated, readable strategy FPS. One plan set at the start, clear jobs, a quiet chat that only says things that matter.
+
+## 1. Rules
+
+### Ranks
+- Each team ranks its soldiers #1 to #5, fixed for the match. The player is always US #1. The German #1 is one of their bots.
+- Only #1 can pick a new plan or call a full regroup.
+- Anyone can give a small command (follow, cover fire, fall back). A higher rank overrides a lower one.
+
+### Plans
+- A plan is set when the match starts and **stays** until #1 changes it or calls regroup. No timers.
+- A plan has 5 routes, one per soldier. The player is dealt one of the 5 at random.
+- New plan: everyone switches to it right away. A respawned soldier goes back to their route.
+- Routes are orders, not rails. Bots fight, take cover and detour as needed, then carry on.
+
+### Jobs (the symbol at the end of a route)
+**The game never explains these symbols on screen.** Players learn them.
+
+| Symbol | Job | Bot behaviour |
+|---|---|---|
+| Gun | Attacker | Keeps advancing when it is reasonably safe, and attacks. Calls "pushing, cover me". |
+| Wall | Support | Stays near an attacker, stays behind cover, gives cover fire. |
+| Reticle | Long range | Gets to a firing position, usually an upstairs window, and engages from far off. |
+| Shield | Guard | Stays further back with a wide view and stops surprise attacks. |
+
+With 5 soldiers and 4 jobs, each plan doubles one job.
+
+### Player commands
+| Button | Who hears it | Ends when |
+|---|---|---|
+| Follow | The nearest free teammate within 18m. Press again to add another. | "End" (shown under Follow), or death. They then rejoin the plan, or just fight and survive if that isn't realistic. |
+| Cover fire | Teammates within 30m | Cancel, or 4 seconds |
+| Fall back | Teammates within 30m | Cancel. Otherwise they go all the way to base, moving cover to cover. |
+| Regroup | Whole team, any distance. #1 only. | A new plan is picked. The current plan ends and everyone works back to base. |
+
+If nobody is in range, the chat says so instead of failing silently.
+
+### Chat
+- Shows only soldiers within 25m, plus your own commands and the replies. Regroup and new plan are shown at any distance.
+- Only planning messages: "I'm pushing, cover me", "Copy that", "Covering", "Following you", "Falling back", "Can't, pinned".
+- No kill, contact, death or job chatter.
+- A bot that says it is pushing waits 1.5s, then goes. It does not wait for a reply. A nearby teammate **must actually fire** at the threat, or the pusher is likely to die.
+- At most one new line every 2s, except replies to the player.
+
+### Bots using commands
+Bots give each other follow, cover fire and fall back orders under the same ranges and ranks. Most are silent; the chat shows only what a nearby player would need to react to.
+
+### Staying alive beats obeying
+A bot may refuse or delay an order if carrying it out means crossing a watched open stretch with no cover, or if it is badly hurt and pinned. It says "Can't, pinned" when the order came from the player.
+
+## 2. Screen
+
+### Top right: one main box, two views
+- Views: **Plan** and **Chat**. A small button sits to the left of the main box, top edges level, about 1/5 of its width. Tapping it swaps views. It shows a dot when a chat line arrives while Plan is open.
+- Ammo and weapon boxes shift left to make room.
+- The main box grows from 48 to about 60 units square so five routes are readable on a phone.
+
+### Plan view
+- Header: plan name and a **swap** button (#1 only). Tapping it moves to the next plan in the playbook.
+- The whole map, flat and plain: buildings as blank squares, no cover or detail. Your base is at the bottom, and the map does not rotate.
+- 5 routes drawn like football plays, each with a start circle and a job symbol at the end. **Green** start = your route. **Blue** starts = bots.
+- No live positions and no enemy markers. It is a playbook, not a minimap.
+- After regroup the routes are cleared and the swap button is highlighted.
+
+### Chat view
+- Message lines, then Follow / Cover fire / Fall back buttons. End or Cancel appears under whichever is active. Regroup sits in the top right corner.
+
+### Desktop keys
+The mouse is captured while playing, so every button needs a key: `1` follow, `2` cover fire, `3` fall back (press again to end or cancel), `4` regroup, `Tab` swap view, `F` next plan.
+
+## 3. Playbook
+Hand-written plans, not randomly generated, so each route has a reason. Start with 5:
+
+| Plan | Idea |
+|---|---|
+| Right Strongpoint | Take the two-storey houses on the right as a firing base, push the crossroads under it. |
+| Left Hook | Attackers swing wide left and hit from the side while the rest pin the middle. |
+| Pincer | One attack team each side, long range watches the centre. |
+| Hammer | Attacker and support go up the middle cover to cover, both flanks protected. |
+| Hold the Line | Two shields, two long range, one attacker probing. |
+
+- Routes are lists of waypoints in `js/plays.js`, written from the US side.
+- The Germans use the same playbook turned 180 degrees. The town is close to symmetrical but not exact, so each waypoint snaps to walkable ground and long range spots are chosen per side.
+- The German #1 keeps a plan until it is clearly failing (for example 4 deaths with no kills), then picks another. At most one change per 45s.
+
+## 4. Code layout
+| File | Change |
+|---|---|
+| `js/plays.js` (new) | Plan data: names, routes, jobs |
+| `js/squad.js` | Ranks, plan state, orders and overrides, command ranges. Remove timed plans and the callout spam. |
+| `js/bots.js` | Job behaviour, cover fire (shoot at a known position), follow, fall back |
+| `js/tactics-ui.js` (new) | Main box, plan drawing, chat, buttons, keys |
+| `index.html`, `js/input.js` | Layout and touch handling for the new buttons |
+
+Silent sharing of enemy sightings between bots stays; it just no longer prints.
+
+## 5. Build stages
+1. **Playbook and plan view.** Plan data, drawing, swap button, view toggle, ranks. Check: every waypoint is reachable, the box fits phone landscape, portrait and desktop.
+2. **Bots run the plan.** Four job behaviours, no timed plan changes, German leader. Check in simulation: bots reach their end points and stay reasonably spread.
+3. **Player commands.** Follow, cover fire, fall back, regroup, end and cancel, keys. Check: ranges, rank override, timeouts, death and respawn.
+4. **Chat and bot-to-bot teamwork.** Quiet messages, "cover me" pushes with real suppressing fire. Check: a covered push survives more often than an uncovered one, and the message rate stays low.
+5. **Tune from playtesting.** Ranges, delays, plan balance.
+
+## 6. Defaults picked (change any of these)
+- Ranges: follow 18m, cover fire and fall back 30m, chat 25m.
+- While #1 is dead the plan stays as it is. Nobody takes over.
+- Cover fire does not slow or shake the enemy by magic. It works because bots under fire take cover.
