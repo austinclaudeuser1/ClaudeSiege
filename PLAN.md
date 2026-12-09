@@ -1,6 +1,6 @@
 # Tactics update: playbook, local chat, commands
 
-Status: **planned, not built.** Build one stage at a time, in order. Each stage must leave the game playable.
+Status: **stage 1 built** (playbook, plan view, view toggle, ranks). Bots don't follow the plan yet. Build one stage at a time, in order. Each stage must leave the game playable.
 
 Goal: a coordinated, readable strategy FPS. One plan set at the start, clear jobs, a quiet chat that only says things that matter.
 

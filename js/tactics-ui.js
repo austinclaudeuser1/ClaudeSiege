@@ -1,0 +1,33 @@
+// tactics-ui.js: The top-right box: plan view (playbook map) or team chat, the swap-view button and the next-plan button.
+let tacView='plan',unread=false;
+const planCv=$('plancv');
+// job symbols, drawn centred on 0,0 in a box about 2 units across
+function jobIcon(g,job){g.fillStyle=g.strokeStyle='#fff';g.lineWidth=.22;
+ if(job=='gun'){g.beginPath();[[-1,-.65],[1,-.65],[1,-.1],[.05,-.1],[-.1,.15],[-.35,.15],[-.45,.75],[-.95,.75],[-.7,-.1],[-1,-.1]].forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill()}
+ else if(job=='wall'){for(let r=0;r<3;r++)for(let x=-1-(r%2)*.45;x<1;x+=.9){const a=Math.max(-1,x),b=Math.min(1,x+.74);if(b-a>.1)g.fillRect(a,-.8+r*.58,b-a,.44)}}
+ else if(job=='reticle'){g.beginPath();g.arc(0,0,.68,0,7);g.moveTo(-1.1,0);g.lineTo(-.25,0);g.moveTo(1.1,0);g.lineTo(.25,0);g.moveTo(0,-1.1);g.lineTo(0,-.25);g.moveTo(0,1.1);g.lineTo(0,.25);g.stroke()}
+ else{g.beginPath();g.moveTo(-.85,-.8);g.quadraticCurveTo(0,-1.15,.85,-.8);g.quadraticCurveTo(.85,.45,0,1);g.quadraticCurveTo(-.85,.45,-.85,-.8);g.fill()}}
+// the whole town, flat and plain, with your base at the bottom
+function drawPlan(){const g=planCv.getContext?.('2d');if(!g)return;const css=planCv.clientWidth||160,size=Math.round(css*Math.min(devicePixelRatio||1,3));if(planCv.width!=size)planCv.width=planCv.height=size;
+ const k=size/(H*2),X=x=>(H-x)*k,Y=z=>(H-z)*k,u=size/100;
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,size,size);
+ g.fillStyle='#5b6470';for(const[x0,x1,z0,z1]of lots)g.fillRect(X(x1),Y(z1),(x1-x0)*k,(z1-z0)*k);
+ const mine=TAC[P.team];if(!mine)return;
+ // your route last so it sits on top
+ const list=[...mine.route].sort((a,b)=>a[0].isPlayer-b[0].isPlayer);
+ for(const[e,r]of list){const pts=routeLine(r,P.team).map(p=>[X(p.x),Y(p.z)]),n=pts.length-1;
+  g.lineJoin=g.lineCap='round';g.strokeStyle=e.isPlayer?'#fff':'#ffffffa8';g.lineWidth=u*(e.isPlayer?1.7:1);
+  g.beginPath();g.moveTo(...pts[0]);for(let i=1;i<n;i++){const[x,y]=pts[i],[nx,ny]=pts[i+1],[px,py]=pts[i-1];g.arcTo(x,y,nx,ny,Math.min(u*3,Math.hypot(x-px,y-py)/2,Math.hypot(nx-x,ny-y)/2))}g.lineTo(...pts[n]);g.stroke();
+  g.fillStyle=e.isPlayer?'#35e06a':'#4fa3ff';g.beginPath();g.arc(...pts[0],u*(e.isPlayer?3:2.3),0,7);g.fill();
+  // the symbol at the tip, on a dark disc so it reads over lines and buildings
+  g.save();g.translate(...pts[n]);g.fillStyle='#0e1116e6';g.beginPath();g.arc(0,0,u*4.6,0,7);g.fill();g.scale(u*3.3,u*3.3);jobIcon(g,r.job);g.restore()}}
+function showTac(){const plan=tacView=='plan';if(!plan)unread=false;$('plan').hidden=!plan;$('radio').hidden=plan;
+ $('swapview').innerHTML=(plan?'CHAT':'PLAN')+(unread?'<i></i>':'');if(plan){$('planname').textContent=TAC[P.team].play.name;drawPlan()}}
+function chatArrived(){if(tacView=='plan'&&!unread){unread=true;showTac()}}
+function toggleView(){tacView=tacView=='plan'?'chat':'plan';showTac()}
+// only #1 can change the plan
+function nextPlay(){if(P.rank!=1||over)return;setPlay(P.team,(TAC[P.team].i+1)%PLAYS.length);tacView='plan';showTac()}
+for(const[id,fn]of[['swapview',toggleView],['nextplay',nextPlay]])$(id).addEventListener('pointerdown',e=>{if(editing)return;e.preventDefault();e.stopPropagation();fn()});
+addEventListener('keydown',e=>{if(e.code=='Tab'){e.preventDefault();if(!e.repeat&&!editing)toggleView()}else if(e.code=='KeyF'&&!e.repeat&&!editing)nextPlay()});
+addEventListener('resize',()=>{if(tacView=='plan')drawPlan()});
+showTac();

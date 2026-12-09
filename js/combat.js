@@ -69,7 +69,7 @@ const byKills=(a,b)=>b.kills-a.kills||a.deaths-b.deaths;
 const score={us:0,de:0},scoreLine=()=>`US ${score.us} — ${score.de} GERMAN`;
 function endMatch(w){over=true;P.alive=false;document.exitPointerLock?.();fire=false;
  const rows=Object.keys(TEAMS).map(t=>`<b>${TEAMS[t].name} ${score[t]}</b>: `+ALL.filter(e=>e.team==t).sort(byKills).map(e=>`${e.name} ${e.kills}/${e.deaths}`).join(', ')).join('<br>');
- menu(w==P.team?'US WINS':'GERMANS WIN',rows,'Play again',()=>{over=false;score.us=score.de=0;clearBlood();resetSquads();ALL.forEach(e=>{e.kills=e.deaths=0;e.alive=false});ALL.forEach(spawn);go()})}
+ menu(w==P.team?'US WINS':'GERMANS WIN',rows,'Play again',()=>{over=false;score.us=score.de=0;clearBlood();resetSquads();newMatchPlans();showTac();ALL.forEach(e=>{e.kills=e.deaths=0;e.alive=false});ALL.forEach(spawn);go()})}
 function menu(h,p,b,cb){const m=$('msg');m.hidden=false;m.innerHTML=`<h1>${h}</h1><p>${p}</p><button id="go">${b}</button>`;$('go').onclick=cb}
 function go(){$('msg').hidden=true;$('vig').style.opacity=0;if(!touch)R.domElement.requestPointerLock?.()}
 $('go').onclick=()=>{ALL.forEach(spawn);go()};

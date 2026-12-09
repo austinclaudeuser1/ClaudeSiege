@@ -31,11 +31,11 @@ function firingSpot(b,at,min,max,side){const c=[];for(const s of coverSpots){con
 // ---------- radio ----------
 const radioLog=[];let radioGap=0;
 function radioClear(){radioLog.length=0;radioGap=0;radioDraw()}
-function radioDraw(){const el=$('radio');if(!el)return;const q=SQ[P.team];
- el.innerHTML=`<b>${q&&q.plan?'PLAN: '+q.plan.title:'TEAM RADIO'}</b><div>`+radioLog.map(m=>`<p${m.t<4?' class="old"':''}${m.hot?' data-hot':''}><em>${m.who}</em> ${m.text}</p>`).join('')+'</div>'}
+function radioDraw(){const el=$('radio');if(!el)return;
+ el.innerHTML=`<b>TEAM CHAT</b><div>`+radioLog.map(m=>`<p${m.t<4?' class="old"':''}${m.hot?' data-hot':''}><em>${m.who}</em> ${m.text}</p>`).join('')+'</div>'}
 // only your own team's radio is shown. key + every = don't repeat the same kind of message too often
 function say(b,text,key,every=8,hot=false){const q=SQ[b.team];if(!q)return;if(key){if(q.said[key]>q.age)return;q.said[key]=q.age+every}
- if(b.team!=P.team)return;if(!hot&&radioGap>0)return;radioGap=1.2;radioLog.push({who:b.name,text,t:14,hot});if(radioLog.length>6)radioLog.shift();radioDraw()}
+ if(b.team!=P.team)return;if(!hot&&radioGap>0)return;radioGap=1.2;radioLog.push({who:b.name,text,t:14,hot});if(radioLog.length>6)radioLog.shift();radioDraw();if(typeof chatArrived=='function')chatArrived()}
 // ---------- shared sightings ----------
 function report(b,enemy,pos,seen){const q=SQ[b.team];if(!q||!enemy.alive)return;const old=q.contacts.get(enemy),fresh=!old||old.t>6;
  if(!seen&&old&&old.seen&&old.t<3)return;
