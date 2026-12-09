@@ -139,6 +139,6 @@ function squadUpdate(dt){radioGap-=dt;let redraw=false;
  for(const team in TEAMS){const q=SQ[team];q.age+=dt;q.helpT-=dt;
   for(const[e,c]of q.contacts){c.t+=dt;if(c.t>18||!e.alive)q.contacts.delete(e)}
   q.tick+=dt;if(q.tick>1){const k=Math.exp(-q.tick/30);for(let i=0;i<q.danger.length;i++)q.danger[i]*=k;q.tick=0}
-  enemyLeader(team)}
+  enemyLeader(team);botOrders(team)}
  if(redraw)radioDraw();if(typeof cmdSync=='function')cmdSync()}
 resetSquads();

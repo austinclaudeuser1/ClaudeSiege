@@ -61,3 +61,9 @@ function coverStep(b,dt,eye){const c=b.cvr,dx=c.at.x-b.pos.x,dz=c.at.z-b.pos.z,h
 let PUSH_COVER=true;
 function callCover(b,at){if(!PUSH_COVER)return 0;let n=0;for(const m of matesOf(b)){if(m.pos.distanceTo(b.pos)>RANGE.cover||m.cmd||m.cvr||m.perch||m.target||TAC[m.team].regroup||m.hurtT>0||pinned(m,'cover',b))continue;
  if(giveCmd(m,'cover',b,at)){m.cvr.t=COVER_TIME+1.5;n++}}return n}
+// bots ordering each other: a badly hurt bot pulls back for 20s and the nearest free teammate within 18m follows it, then both rejoin the plan
+function botOrders(team){const q=SQ[team];for(const b of squadBots(team)){
+ if(b.cmd?.until<q.age)release(b);
+ if(b.hp<40&&b.hurtT>0&&!b.cmd&&!TAC[team].regroup&&q.age-(b.fbAt??-99)>40&&b.order&&giveCmd(b,'fall',b)){b.fbAt=q.age;b.cmd.until=q.age+20;say(b,'Falling back','fb',20);
+  const m=matesOf(b).filter(o=>!o.cmd&&!o.cvr&&!o.target&&o.pos.distanceTo(b.pos)<=RANGE.follow).sort((x,y)=>x.pos.distanceTo(b.pos)-y.pos.distanceTo(b.pos))[0];
+  if(m&&giveCmd(m,'follow',b)){m.cmd.until=q.age+20;say(m,'Following you','fol',20)}}}}

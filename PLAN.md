@@ -1,6 +1,6 @@
 # Tactics update: playbook, local chat, commands
 
-Status: **stages 1 to 4 built** (playbook, plan view, ranks, bots run routes and jobs, German leader, player commands, quiet chat, covered pushes). Next: tune from playtesting. Build one stage at a time, in order. Each stage must leave the game playable.
+Status: **stages 1 to 4 built, stage 5 sim-checked (needs playtesting)** (playbook, plan view, ranks, bots run routes and jobs, German leader, player commands, quiet chat, covered pushes, bots ordering each other). Next: tune from your playtesting. Build one stage at a time, in order. Each stage must leave the game playable.
 
 Goal: a coordinated, readable strategy FPS. One plan set at the start, clear jobs, a quiet chat that only says things that matter.
 
