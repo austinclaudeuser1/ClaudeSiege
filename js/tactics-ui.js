@@ -7,15 +7,25 @@ function jobIcon(g,job){g.fillStyle=g.strokeStyle='#fff';g.lineWidth=.22;
  else if(job=='wall'){for(let r=0;r<3;r++)for(let x=-1-(r%2)*.45;x<1;x+=.9){const a=Math.max(-1,x),b=Math.min(1,x+.74);if(b-a>.1)g.fillRect(a,-.8+r*.58,b-a,.44)}}
  else if(job=='reticle'){g.beginPath();g.arc(0,0,.68,0,7);g.moveTo(-1.1,0);g.lineTo(-.25,0);g.moveTo(1.1,0);g.lineTo(.25,0);g.moveTo(0,-1.1);g.lineTo(0,-.25);g.moveTo(0,1.1);g.lineTo(0,.25);g.stroke()}
  else{g.beginPath();g.moveTo(-.85,-.8);g.quadraticCurveTo(0,-1.15,.85,-.8);g.quadraticCurveTo(.85,.45,0,1);g.quadraticCurveTo(-.85,.45,-.85,-.8);g.fill()}}
-// each soldier's live line: from where they stand, through what is left of their route, the shortest way that avoids the danger map
-const liveCache=new Map();
-function liveLine(e,r){const team=e.team,pts=routeLine(r,team);let c=liveCache.get(e);if(c&&c.r===r&&performance.now()-c.t<350)return c.line;
- const p=e.alive?{x:e.pos.x,z:e.pos.z}:pts[0];let ni=0,bd=1e9;pts.forEach((q,k)=>{const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;ni=k}});
- const ahead=pts.slice(Math.min(ni+(bd<4?1:0),pts.length-1)),cost=costFor(e),line=[p];
- for(const w of ahead){const from=line[line.length-1];if(Math.hypot(w.x-from.x,w.z-from.z)<2.5)continue;const path=[from,...findPath(from.x,from.z,w.x,w.z,cost)];let a=0;
-  while(a<path.length-1){let k=path.length-1;while(k>a+1&&!walkLine(path[a].x,path[a].z,path[k].x,path[k].z))k--;line.push(path[k]);a=k}}
- if(line.length<2)line.push(pts[pts.length-1]);liveCache.set(e,{r,t:performance.now(),line});return line}
-let planTick=0;function planUpdate(dt){planTick-=dt;if(planTick>0||tacView!='plan'||over)return;planTick=.3;drawPlan()}
+// each soldier's live line. The safe way round (shortest, avoiding where teammates have died) is worked out about once a second,
+// then resampled to a fixed number of points that glide toward it every frame, so the line flows instead of jumping
+const NS=22,live=new Map();let planDt=0,planAcc=0;
+function resample(poly,n){const c=[0];let L=0;for(let i=1;i<poly.length;i++){L+=Math.hypot(poly[i].x-poly[i-1].x,poly[i].z-poly[i-1].z);c.push(L)}
+ const out=[];let j=1;for(let k=0;k<n;k++){const d=L*k/(n-1);while(j<poly.length-1&&c[j]<d)j++;const a=poly[j-1],b=poly[j],t=Math.max(0,Math.min(1,(d-c[j-1])/((c[j]-c[j-1])||1)));out.push({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t})}return out}
+function liveLine(e,r){const pts=routeLine(r,e.team),end=pts[pts.length-1];let s=live.get(e);
+ if(!s||s.r!==r||s.alive!==e.alive){s={r,alive:e.alive,ni:-1,tail:[],t:0,sm:null};live.set(e,s)}
+ if(!e.alive)return pts; // waiting to respawn: the plain route
+ const p={x:e.pos.x,z:e.pos.z};
+ if(s.ni<0){let bd=1e9;pts.forEach((q,k)=>{const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;s.ni=k}})}
+ while(s.ni<pts.length-1&&Math.hypot(pts[s.ni].x-p.x,pts[s.ni].z-p.z)<5)s.ni++; // only ever moves forward along the route
+ s.t-=planDt;if(s.t<=0||!s.tail.length){s.t=.8+Math.random()*.4;const w=pts[s.ni];
+  s.tail=Math.hypot(w.x-p.x,w.z-p.z)>4&&!walkLine(p.x,p.z,w.x,w.z)||(e.order?.help||e.cmd||e.cvr)?findPath(p.x,p.z,w.x,w.z,costFor(e)):[w];
+  s.tail=s.tail.concat(pts.slice(s.ni+1))}
+ while(s.tail.length>1&&Math.hypot(s.tail[0].x-p.x,s.tail[0].z-p.z)<3)s.tail.shift();
+ const tgt=resample([p,...s.tail],NS);
+ if(!s.sm)s.sm=tgt.map(q=>({...q}));else{const k=Math.min(1,planDt*6);s.sm.forEach((q,i)=>{let dx=(tgt[i].x-q.x)*k,dz=(tgt[i].z-q.z)*k;const l=Math.hypot(dx,dz);if(l>.6){dx*=.6/l;dz*=.6/l}q.x+=dx;q.z+=dz})}
+ s.sm[0]={x:p.x,z:p.z};s.sm[NS-1]={x:end.x,z:end.z};return s.sm}
+function planUpdate(dt){planAcc+=dt;if(tacView!='plan'||over||planAcc<1/30)return;planDt=Math.min(planAcc,.1);planAcc=0;drawPlan()}
 // the whole town, flat and plain, with your base at the bottom
 function drawPlan(){const g=planCv.getContext?.('2d');if(!g)return;const css=planCv.clientWidth||160,size=Math.round(css*Math.min(devicePixelRatio||1,3));if(planCv.width!=size)planCv.width=planCv.height=size;
  const k=size/(H*2),X=x=>(H-x)*k,Y=z=>(H-z)*k,u=size/100;
@@ -26,7 +36,7 @@ function drawPlan(){const g=planCv.getContext?.('2d');if(!g)return;const css=pla
  const list=[...mine.route].sort((a,b)=>a[0].isPlayer-b[0].isPlayer);
  for(const[e,r]of list){const pts=(TAC[P.team].regroup?[]:liveLine(e,r)).map(p=>[X(p.x),Y(p.z)]),n=pts.length-1;
   g.lineJoin=g.lineCap='round';g.strokeStyle=e.isPlayer?'#fff':'#ffffffa8';g.lineWidth=u*(e.isPlayer?1.7:1);
-  const off=!e.isPlayer&&e.alive&&!!(e.order?.help||e.cmd||e.cvr);g.setLineDash(off?[u*2,u*2]:[]);g.beginPath();g.moveTo(...pts[0]);for(let i=1;i<n;i++){const[x,y]=pts[i],[nx,ny]=pts[i+1],[px,py]=pts[i-1];g.arcTo(x,y,nx,ny,Math.min(u*3,Math.hypot(x-px,y-py)/2,Math.hypot(nx-x,ny-y)/2))}g.lineTo(...pts[n]);g.stroke();g.setLineDash([]);
+  const off=!e.isPlayer&&e.alive&&!!(e.order?.help||e.cmd||e.cvr);g.setLineDash(off?[u*2,u*2]:[]);g.beginPath();g.moveTo(...pts[0]);for(let i=1;i<n;i++){const[x,y]=pts[i],[nx,ny]=pts[i+1];g.quadraticCurveTo(x,y,(x+nx)/2,(y+ny)/2)}g.lineTo(...pts[n]);g.stroke();g.setLineDash([]);
   g.fillStyle=e.isPlayer?'#35e06a':'#4fa3ff';g.beginPath();g.arc(...pts[0],u*(e.isPlayer?3:2.3),0,7);g.fill();if(off){g.strokeStyle='#ffb02e';g.lineWidth=u*.9;g.beginPath();g.arc(...pts[0],u*4,0,7);g.stroke()}
   // the symbol at the tip, on a dark disc so it reads over lines and buildings
   g.save();g.translate(...pts[n]);g.fillStyle='#0e1116e6';g.beginPath();g.arc(0,0,u*4.6,0,7);g.fill();g.scale(u*3.3,u*3.3);jobIcon(g,r.job);g.restore()}}
