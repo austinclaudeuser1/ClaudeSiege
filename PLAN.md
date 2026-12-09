@@ -15,7 +15,10 @@ Goal: a coordinated, readable strategy FPS. One plan set at the start, clear job
 - A plan is set when the match starts and **stays** until #1 changes it or calls regroup. No timers.
 - A plan has 5 routes, one per soldier. The player is dealt one of the 5 at random.
 - New plan: everyone switches to it right away. A respawned soldier goes back to their route.
-- Routes are orders, not rails. Bots fight, take cover and detour as needed, then carry on.
+- **The plan is a plan, not a dictated outcome.** Lines aren't set paths. Bots take other routes, windows, floors or buildings when the fight calls for it.
+- Example: a long range soldier can use any window or storey of their building, or leave it and move to another building when enemies are spotted elsewhere and help is needed.
+- Every job adapts like this: go where needed, then pick the job back up from wherever makes sense.
+- The game does not reset or fix a drifting plan by itself. **It's on #1 (the player) to regroup or make a new plan** so things don't go haywire. The German #1 does the same for their team.
 
 ### Jobs (the symbol at the end of a route)
 **The game never explains these symbols on screen.** Players learn them.
@@ -90,7 +93,7 @@ Hand-written plans, not randomly generated, so each route has a reason. Start wi
 ### Route rules
 Every route is designed by hand for a reason. No random or auto-generated lines.
 
-**Where each job's line ends**
+**Where each job's line ends** (the drawing and the starting aim, not a spot the bot is locked to)
 | Job | Must end |
 |---|---|
 | Reticle | Inside a building, at a window (upstairs where there is one) that can really see what the plan is attacking. |
@@ -101,7 +104,7 @@ Every route is designed by hand for a reason. No random or auto-generated lines.
 **How lines are drawn**
 - Go around buildings and cover, never through a wall. A line enters a building only through a door or window.
 - Follow cover and building edges; cross open street at the shortest point.
-- The drawn line is the path the bot actually takes, with corners smoothed.
+- The drawn line is the intended path, with corners smoothed. Bots follow it when it's reasonable and leave it when it isn't.
 - Routes don't pile on top of each other. Where two must share a stretch, draw them side by side so both can be followed.
 - A route may loop around a building when that gets a better angle.
 - The map still shows only buildings, so a bend around small cover is smoothed out unless it matters to the plan.
@@ -124,7 +127,7 @@ Silent sharing of enemy sightings between bots stays; it just no longer prints.
 
 ## 5. Build stages
 1. **Playbook and plan view.** Plan data, drawing, swap button, view toggle, ranks. Check: every plan passes the route rules above, the box fits phone landscape, portrait and desktop.
-2. **Bots run the plan.** Four job behaviours, no timed plan changes, German leader. Check in simulation: bots reach their end points and stay reasonably spread.
+2. **Bots run the plan.** Four job behaviours, no timed plan changes, German leader. Check in simulation: bots carry out their jobs, move to help when needed, and stay reasonably spread.
 3. **Player commands.** Follow, cover fire, fall back, regroup, end and cancel, keys. Check: ranges, rank override, timeouts, death and respawn.
 4. **Chat and bot-to-bot teamwork.** Quiet messages, "cover me" pushes with real suppressing fire. Check: a covered push survives more often than an uncovered one, and the message rate stays low.
 5. **Tune from playtesting.** Ranges, delays, plan balance.
