@@ -32,6 +32,20 @@ const PLAYS=[
   {job:'shield',pts:[[-30,-43],[-38,-33],[-36,-23]]},
   {job:'shield',pts:[[1,-43],[-2,-33],[1,-22]]},
   {job:'gun',pts:[[24,-43],[33,-27],[36,-12],[34,-1]]}]}];
+// ---------- stage 2: the advance ----------
+// Yellow lines from the end of each white line to where that soldier finally holds: cover near the enemy spawn, or (reticle) the next
+// building forward. Each point is one hop. Listed in the same order as the routes above. See PLAN.md stage 6.
+const ADV=[
+ [[[-14,3],[-15,11]],[[-24,2],[-18,10]],[[-3,16],[-3,31],[-8,37]],[[2,17],[-1,29],[-4,34]],[[5,8],[5,23]]],
+ [[[24,18],[29,36],[29,41]],[[16,28],[17,37]],[[23,20],[24,26],[23,35]],[[15,13]],[[2,5],[5,23]]],
+ [[[23,22],[29,36],[29,41]],[[-24,20],[-23,32],[-23,41]],[[23,18],[24,26],[23,36]],[[-14,3],[-15,11]],[[2,5],[3,23]]],
+ [[[-3,31],[-1,38],[3,43]],[[1,20],[-1,32],[-4,34]],[[15,13]],[[24,10],[24,25]],[[-24,8],[-20,21]]],
+ [[[-14,3],[-15,11]],[[14,4],[15,13]],[[-38,-8],[-40,16]],[[1,6],[2,17]],[[38,12],[38,31]]]];
+ADV.forEach((rs,i)=>rs.forEach((a,k)=>PLAYS[i].routes[k].adv=a));
+// the town isn't symmetrical, so a few posts differ for the Germans (written from their side, like all waypoints)
+[[1,0,[[24,18],[28,32],[19.5,36]]],[[2],0,[[23,22],[26,32],[19.5,36]]],[3,3,[[24,10],[26.5,19.5]]],[3,4,[[-24,8],[-17.5,26.5]]]].forEach(([i,k,a])=>PLAYS[[].concat(i)[0]].routes[k].advDe=a);
+// the walkable yellow line: from the end of the white line on through the hops
+function advLine(route,team){const e=routeLine(route,team).at(-1),s=team=='us'?1:-1;return routeLine({job:route.job=='reticle'?'reticle':'wall',pts:[[e.x*s,e.z*s],...(team=='de'&&route.advDe||route.adv)]},team)}
 // ---------- ranks ----------
 // #1 leads. The player is always US #1; the German #1 is one of their bots
 for(const team in TEAMS){const m=ALL.filter(e=>e.team==team).sort((a,b)=>b.isPlayer-a.isPlayer||(team==P.team?0:Math.random()-.5));m.forEach((e,i)=>e.rank=i+1)}

@@ -36,6 +36,10 @@ function drawPlan(){const g=planCv.getContext?.('2d');if(!g)return;const css=pla
  const mine=TAC[P.team];if(!mine||mine.regroup)return;
  // your route last so it sits on top
  const list=[...mine.route].sort((a,b)=>a[0].isPlayer-b[0].isPlayer);
+ // the yellow advance lines go underneath, from each symbol to where that soldier finally holds
+ for(const[e,r]of list){const ay=advLine(r,P.team).map(p=>[X(p.x),Y(p.z)]),m=ay.length-1;g.lineJoin=g.lineCap='round';g.strokeStyle=e.isPlayer?'#ffd23a':'#ffd23ac0';g.lineWidth=u*(e.isPlayer?1.5:1);
+  g.beginPath();g.moveTo(...ay[0]);for(let i=1;i<m;i++){const[x,y]=ay[i],[nx,ny]=ay[i+1];g.quadraticCurveTo(x,y,(x+nx)/2,(y+ny)/2)}g.lineTo(...ay[m]);g.stroke();
+  g.save();g.translate(...ay[m]);g.fillStyle='#0e1116e6';g.strokeStyle='#ffd23a';g.lineWidth=u*.8;g.beginPath();g.arc(0,0,u*3.2,0,7);g.fill();g.stroke();g.scale(u*2.3,u*2.3);jobIcon(g,r.job);g.restore()}
  for(const[e,r]of list){const pts=(TAC[P.team].regroup?[]:liveLine(e,r)).map(p=>[X(p.x),Y(p.z)]),n=pts.length-1;
   g.lineJoin=g.lineCap='round';g.strokeStyle=e.isPlayer?'#fff':'#ffffffa8';g.lineWidth=u*(e.isPlayer?1.7:1);
   const off=!e.isPlayer&&e.alive&&!!(e.order?.help||e.cmd||e.cvr);g.setLineDash(off?[u*2,u*2]:[]);g.beginPath();g.moveTo(...pts[0]);for(let i=1;i<n;i++){const[x,y]=pts[i],[nx,ny]=pts[i+1];g.quadraticCurveTo(x,y,(x+nx)/2,(y+ny)/2)}g.lineTo(...pts[n]);g.stroke();g.setLineDash([]);

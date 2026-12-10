@@ -160,3 +160,5 @@ Every plan has two stages. Stage 1 is the formation (white line ending in the jo
 **Win condition** stays at 50 kills for now.
 
 **Build order.** (1) Leash and route-point skipping. (2) Yellow-line data and drawing, no behaviour yet. (3) Gun and wall leapfrog. (4) Reticle and shield gates, trios, fall back on partner death. (5) Simulation checks (how often a team reaches the enemy base area, deadlocks, covered hops vs uncovered) then tune.
+
+**Status:** steps 1 and 2 built (leash, route-point skipping, yellow-line data in `ADV` and `advLine` in `js/plays.js`, drawn under the white lines on the map). Four German posts have their own waypoints (`advDe`) because the town isn't symmetrical. Bots do not follow the yellow lines yet. Next: step 3, gun and wall leapfrog.
