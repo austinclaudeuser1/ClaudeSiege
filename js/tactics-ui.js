@@ -13,13 +13,16 @@ const NS=22,live=new Map();let planDt=0,planAcc=0;
 function resample(poly,n){const c=[0];let L=0;for(let i=1;i<poly.length;i++){L+=Math.hypot(poly[i].x-poly[i-1].x,poly[i].z-poly[i-1].z);c.push(L)}
  const out=[];let j=1;for(let k=0;k<n;k++){const d=L*k/(n-1);while(j<poly.length-1&&c[j]<d)j++;const a=poly[j-1],b=poly[j],t=Math.max(0,Math.min(1,(d-c[j-1])/((c[j]-c[j-1])||1)));out.push({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t})}return out}
 function liveLine(e,r){const pts=routeLine(r,e.team),end=pts[pts.length-1];let s=live.get(e);
- if(!s||s.r!==r||s.alive!==e.alive){s={r,alive:e.alive,ni:-1,tail:[],t:0,sm:null};live.set(e,s)}
+ if(!s||s.r!==r||s.alive!==e.alive){s={r,alive:e.alive,seg:null,tail:[],t:0,sm:null};live.set(e,s)}
  if(!e.alive)return pts; // waiting to respawn: the plain route
  const p={x:e.pos.x,z:e.pos.z};
- if(s.ni<0){let bd=1e9;pts.forEach((q,k)=>{const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;s.ni=k}})}
- while(s.ni<pts.length-1&&Math.hypot(pts[s.ni].x-p.x,pts[s.ni].z-p.z)<5)s.ni++; // only ever moves forward along the route
- s.t-=planDt;if(s.t<=0||!s.tail.length){s.t=.8+Math.random()*.4;const w=pts[s.ni],ahead=pts.slice(s.ni);
-  s.tail=walkLine(p.x,p.z,w.x,w.z)?pull(p.x,p.z,ahead):findPath(p.x,p.z,w.x,w.z,costFor(e,false)).concat(ahead.slice(1))}
+ // progress along the route is the segment you are nearest to, and it only ever moves forward, so the line never sends you back for a point you cut past
+ const sd=(a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/l));return Math.hypot(a.x+dx*t-p.x,a.z+dz*t-p.z)},last=pts.length-2;
+ if(s.seg==null){let bd=1e9;for(let k=0;k<=last;k++){const d=sd(pts[k],pts[k+1]);if(d<bd){bd=d;s.seg=k}}}
+ else{let bd=sd(pts[s.seg],pts[s.seg+1]);for(let k=s.seg+1;k<=Math.min(last,s.seg+3);k++){const d=sd(pts[k],pts[k+1]);if(d<bd-.5){bd=d;s.seg=k}}}
+ let ni=s.seg+1;if(ni<pts.length-1&&Math.hypot(pts[ni].x-p.x,pts[ni].z-p.z)<3)ni++;
+ s.t-=planDt;if(s.t<=0||!s.tail.length){s.t=.8+Math.random()*.4;const w=pts[ni];
+  s.tail=(walkLine(p.x,p.z,w.x,w.z)?[w]:findPath(p.x,p.z,w.x,w.z,costFor(e,false))).concat(pts.slice(ni+1))}
  while(s.tail.length>1&&Math.hypot(s.tail[0].x-p.x,s.tail[0].z-p.z)<3)s.tail.shift();
  const tgt=resample([p,...s.tail],NS);
  if(!s.sm)s.sm=tgt.map(q=>({...q}));else{const k=Math.min(1,planDt*6);s.sm.forEach((q,i)=>{let dx=(tgt[i].x-q.x)*k,dz=(tgt[i].z-q.z)*k;const l=Math.hypot(dx,dz);if(l>.6){dx*=.6/l;dz*=.6/l}q.x+=dx;q.z+=dz})}
