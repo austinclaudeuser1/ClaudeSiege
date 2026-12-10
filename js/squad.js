@@ -99,12 +99,17 @@ function longRange(b,dt){const o=b.order,at=objective(b.team);if(o.house<0)retur
  if(h&&inside){b.perch={h,i:0,down:false,t:0,win:null,winT:0};setDest(b,h.route[0]);return{dir:null,stance:'stand'}}
  if(!o.spot){o.spot=snapFree(windowFor(o.house,false,at));o.hold=rand(6,11);b.dest=null}
  const m=travel(b,o.spot,dt,.8);if(m)return m;o.hold-=dt;if(o.hold<=0)o.spot=null;return{dir:null,stance:'stand'}}
+// how far from their post each job may wander (gun, wall, reticle, shield)
+const LEASH={gun:12,wall:10,reticle:8,shield:15};
+const leash=(b,s)=>{const e=b.order.end,L=LEASH[b.order.job]||12,d=Math.hypot(s.x-e.x,s.z-e.z);return d<=L?s:openSpot(e.x+(s.x-e.x)*L/d,e.z+(s.z-e.z)*L/d)};
 // returns {dir, sprint, stance} for a bot with nothing more urgent to do
 function orderStep(b,dt){checkOrder(b);const o=b.order,team=b.team;
- if(o.help){o.help.t-=dt;if(!o.help.spot)o.help.spot=firingSpot(b,o.help.at,8,32,Math.sign(b.pos.x-o.help.at.x)||1)||openSpot(o.help.at.x,o.help.at.z-fwdOf(team)*8);
+ if(o.help){o.help.t-=dt;if(!o.help.spot)o.help.spot=leash(b,firingSpot(b,o.help.at,8,32,Math.sign(b.pos.x-o.help.at.x)||1)||openSpot(o.help.at.x,o.help.at.z-fwdOf(team)*8));
   const m=travel(b,o.help.spot,dt);if(!m)o.help.t=Math.min(o.help.t,4);if(o.help.t<=0){takeOrder(b);return{dir:null,stance:'crouch'}}return m||{dir:null,stance:'crouch'}}
  // (an attacker who has only just respawned, far back, is left to catch up on their own)
  let mate=o.job=='wall'?attackerFor(b):null;if(mate&&mate.pos.distanceTo(b.pos)>26&&(b.pos.z-mate.pos.z)*fwdOf(team)>0)mate=null;
+ // skip a route point that can already be walked past (one leg at most)
+ if(!o.done&&o.i<o.path.length-1){const n=o.path[o.i+1];if(Math.hypot(n.x-b.pos.x,n.z-b.pos.z)<14&&walkLine(b.pos.x,b.pos.z,n.x,n.z))o.i++}
  if(!o.done){const p=o.path[o.i],last=o.i==o.path.length-1;
   // support doesn't run off ahead of its attacker, and goes straight to them once they are past
   if(mate){const gap=mate.pos.distanceTo(b.pos),ahead=(b.pos.z-mate.pos.z)*fwdOf(team);
@@ -112,12 +117,12 @@ function orderStep(b,dt){checkOrder(b);const o=b.order,team=b.team;
   const m=travel(b,p,dt,last&&o.job=='reticle'?1:2.2);if(m)return m;if(last)o.done=true;else o.i++;return{dir:null,stance:'stand'}}
  if(o.job=='reticle')return longRange(b,dt);
  // support: keep cover just behind the attacker
- if(mate){if(o.spot&&Math.hypot(o.spot.x-mate.pos.x,o.spot.z-mate.pos.z)>12)o.spot=null;return roam(b,dt,()=>behind(b,mate,objective(team)),3,6)}
+ if(mate){if(o.spot&&Math.hypot(o.spot.x-mate.pos.x,o.spot.z-mate.pos.z)>12)o.spot=null;return roam(b,dt,()=>leash(b,behind(b,mate,objective(team))),3,6)}
  // attacker: keep pressing, onto known enemies or through the target area
  if(o.job=='gun'){const q=SQ[team],f=enemyFocus(q);
   if(o.push){o.push-=dt;if(o.push>0)return{dir:null,stance:'crouch'};o.push=0}
   else if(!o.spot&&f&&q.age-(b.pushAt??-99)>14&&Math.hypot(f.x-b.pos.x,f.z-b.pos.z)<60){b.pushAt=q.age;o.push=1.5;callCover(b,f);say(b,"I'm pushing, cover me",'push',8);return{dir:null,stance:'crouch'}}}
- if(o.job=='gun')return roam(b,dt,()=>{const f=enemyFocus(SQ[team]);if(f)return firingSpot(b,f,5,18)||openSpot(f.x,f.z);const a=playAim(team);return openSpot(a.x+rand(-12,12),a.z+rand(-6,14)*fwdOf(team))},1.5,4);
+ if(o.job=='gun')return roam(b,dt,()=>{const f=enemyFocus(SQ[team]);if(f)return leash(b,firingSpot(b,f,5,18)||openSpot(f.x,f.z));const a=playAim(team);return leash(b,openSpot(a.x+rand(-12,12),a.z+rand(-6,14)*fwdOf(team)))},1.5,4);
  // guard (and support with nobody left to support): hold cover near the end of the line
  return roam(b,dt,()=>{const c=coverSpots.filter(s=>Math.hypot(s.x-o.end.x,s.z-o.end.z)<7&&room(b,s.x,s.z)>3);return c[Math.random()*c.length|0]||o.end},7,13)}
 // ---------- helping out ----------

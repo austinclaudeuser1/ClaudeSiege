@@ -42,7 +42,10 @@ function newPlan(by,i){setPlay(by.team,i);for(const b of matesOf(by)){b.cmd=b.cv
 // death ends your own orders, and anyone following you is released
 function cmdDeath(v){v.cmd=v.cvr=null;for(const b of BOTS)if(b.cmd?.type=='follow'&&b.cmd.by===v)release(b)}
 // the spot a soldier is pulling back to (fall back or regroup), if any
-function retreatSpot(b){if(b.cmd?.type=='fall')return b.cmd.to;if(b.cmd||!TAC[b.team].regroup||!b.order)return null;return b.order.base||(b.order.base=baseSpot(b))}
+function retreatSpot(b){if(b.cmd?.type=='fall')return b.cmd.to;if(b.cmd||!b.order)return null;
+ if(!TAC[b.team].regroup){const o=b.order;// arrived but pulled too far from the post in a fight: work back toward it
+  if(o.done&&!o.help&&b.hurtT<=0&&Math.hypot(b.pos.x-o.end.x,b.pos.z-o.end.z)>(LEASH[o.job]||12)+8)return o.end;return null}
+ return b.order.base||(b.order.base=baseSpot(b))}
 // movement for follow / fall back / regroup when not shooting at anyone. null = no such order
 function cmdStep(b,dt){if(b.cmd?.type=='follow'){const m=b.cmd.by,d=b.pos.distanceTo(m.pos);
   if(d>(m.moving?3.5:6)){const f={x:-Math.sin(m.yaw),z:-Math.cos(m.yaw)},s=b.slot%2?1.8:-1.8,spot=openSpot(m.pos.x-f.x*3-f.z*s,m.pos.z-f.z*3+f.x*s);

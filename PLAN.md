@@ -136,3 +136,27 @@ Silent sharing of enemy sightings between bots stays; it just no longer prints.
 - Ranges: follow 18m, cover fire and fall back 30m, chat 25m.
 - While #1 is dead the plan stays as it is. Nobody takes over.
 - Cover fire does not slow or shake the enemy by magic. It works because bots under fire take cover.
+
+## 7. Stage 6: advance (yellow lines)
+Every plan has two stages. Stage 1 is the formation (white line ending in the job symbol). Stage 2 is a **yellow line** from that symbol toward the enemy base. The goal is not to capture the base: get as close as possible, take the cover around where the enemy spawns, and hold it.
+
+**Leash.** Soldiers stay near their post (the end of the white line, later the yellow line). Gun about 12m, wall 10m, reticle 8m (stays in its building), shield 15m. Fighting, cover and short trips to help happen inside the leash. Only follow, fall back or regroup take a soldier past it. Bots also skip route points they can already walk straight past (at most one leg ahead).
+
+**Groups.** Gun + wall are a pair. Any extra gun or shield joins a pair as a trio (a shield may instead partner with a gun), 50/50. Trios work like pairs: whoever is in front hops while the others cover. The same rules work for every plan, including Hold the Line, which advances like the others (it will mostly fail because the team is spread out).
+
+**Gates (who may advance when).**
+1. The gun may not leave formation until its wall is in position. Then they leapfrog: gun hops (about 15-20m, to the next cover) while the wall fires cover, then the wall hops while the gun covers. This reuses the "cover me" system from stage 4.
+2. The reticle may not advance until the pair has started advancing. It moves to the next building closer to the enemy, with a window that sees the pair's next hops.
+3. The shield may not advance until the reticle has moved up.
+4. A gate times out after about 15s if its holder is dead, so a plan never stalls.
+5. A yellow line ends at the soldier's final post and they stay there unless they fall back.
+
+**Partner dies.** The survivor falls back to its formation mark, further if needed, all the way to spawn. Pairs always work as a duo, so they usually meet at the formation or a little behind it.
+
+**Map.** White line and symbol stay as they are. The yellow line starts at the symbol. The part ahead is bright and the part already passed fades. No text.
+
+**Data.** Each route in `js/plays.js` gets a hand-written stage 2 line, per plan, with the German side turned 180 degrees plus tweaks. A check script confirms every yellow line is walkable, cuts no wall, ends near cover, and that reticle posts have line of sight to the pair's hops.
+
+**Win condition** stays at 50 kills for now.
+
+**Build order.** (1) Leash and route-point skipping. (2) Yellow-line data and drawing, no behaviour yet. (3) Gun and wall leapfrog. (4) Reticle and shield gates, trios, fall back on partner death. (5) Simulation checks (how often a team reaches the enemy base area, deadlocks, covered hops vs uncovered) then tune.
