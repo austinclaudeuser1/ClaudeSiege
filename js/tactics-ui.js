@@ -47,7 +47,7 @@ function drawPlan(){const g=planCv.getContext?.('2d');if(!g)return;const css=pla
   // the symbol at the tip, on a dark disc so it reads over lines and buildings
   g.save();g.translate(...pts[n]);g.fillStyle='#0e1116e6';g.beginPath();g.arc(0,0,u*4.6,0,7);g.fill();g.scale(u*3.3,u*3.3);jobIcon(g,r.job);g.restore()}}
 function showTac(){const plan=tacView=='plan';if(!plan)unread=false;$('plan').hidden=!plan;$('radio').hidden=plan;
- $('swapview').innerHTML=(plan?'CHAT':'PLAN')+(unread?'<i></i>':'');const re=!!TAC[P.team].regroup;$('nextplay').classList.toggle('hot',re);if(plan){$('planname').textContent=re?'REGROUP':TAC[P.team].play.name;drawPlan()}}
+ $('swapview').innerHTML=(plan?'CHAT':'PLAN')+'<span class="k"><br>(Tab)</span>'+(unread?'<i></i>':'');const re=!!TAC[P.team].regroup;$('nextplay').classList.toggle('hot',re);if(plan){$('planname').textContent=re?'REGROUP':TAC[P.team].play.name;drawPlan()}}
 function chatArrived(){if(tacView=='plan'&&!unread){unread=true;showTac()}}
 function toggleView(){tacView=tacView=='plan'?'chat':'plan';showTac()}
 // only #1 can change the plan

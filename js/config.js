@@ -6,7 +6,7 @@ const CFG={mapSize:100,teamSize:5,killGoal:50,swapTime:.5,hitGrace:.1,
  // limb hits, same for both guns. armSide = shot from the side. shin = below the knee (knee and thigh count as a chest hit)
  limb:{arm:51,armSide:75,shin:51},
  speed:{stand:6.2,crouch:3.1,prone:1.3,sprint:9.6},eye:{stand:1.65,crouch:1.05,prone:.5},slideTime:.85,slideSpeed:11,flipTime:.8,rollEarly:.35,wobble:3,adsWobble:1.7};
-const touch=matchMedia('(pointer:coarse)').matches;if(touch)document.body.classList.add('touch');
+const touch=matchMedia('(pointer:coarse)').matches;if(touch)document.body.classList.add('touch');else document.body.classList.add('kb');
 const $=id=>document.getElementById(id);
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 // Default phone controls. x,y = button centre measured left of the right margin and up from the bottom margin, s = size.

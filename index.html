@@ -64,9 +64,13 @@ canvas{display:block}
 #bj{--c:#cfd6dd}
 #bc{--c:#cfd6dd}
 #bj.on,#bc.on{color:#111;text-shadow:none}
+.k{display:none}body.kb .k{display:inline;font-weight:600;opacity:.85}#nextplay .k{font-size:.55em}
+.pc{display:none}body.kb .pc{display:block}body.kb #editor .tch{display:none}body.kb.editing .b{display:none}
+#keys{margin:6px 0 0;border-collapse:collapse;width:100%}#keys td{padding:2px 0;border-top:1px solid #fff2}#keys td:first-child{color:var(--accent);font-weight:800;width:42%;padding-right:6px}#keys td:last-child{font-weight:500}
+#editor p{margin:0}
 #unit{position:fixed;width:calc(100*var(--u));height:0;visibility:hidden}
 #gear{position:fixed;z-index:3;top:calc(var(--t) + 9*var(--u));left:var(--l);width:30px;height:30px;padding:0;border-radius:6px;border:1px solid #fff6;background:#0007;color:var(--fg);font-size:18px;cursor:pointer}
-#editor{display:none;position:fixed;z-index:4;top:var(--t);left:var(--l);width:min(300px,calc(100vw - 2*var(--l)));box-sizing:border-box;padding:10px 12px;border-radius:10px;background:#0e1116ee;border:1px solid #fff4;font-size:12px;touch-action:auto}
+#editor{display:none;position:fixed;z-index:4;top:var(--t);left:var(--l);width:min(300px,calc(100vw - 2*var(--l)));box-sizing:border-box;padding:10px 12px;border-radius:10px;background:#0e1116ee;border:1px solid #fff4;font-size:12px;touch-action:auto;max-height:calc(100vh - 2*var(--t));overflow-y:auto}
 #editor label{display:flex;align-items:center;gap:8px;margin-top:6px}#editor label span{width:76px}#editor input{flex:1;min-width:0;accent-color:var(--accent);touch-action:none}#editor label b{width:40px;text-align:right}
 #editor div{display:flex;gap:6px;margin-top:8px}#editor button{flex:1;padding:7px 4px;border:0;border-radius:6px;background:#fff2;color:var(--fg);font:inherit;cursor:pointer}#editor #done{background:var(--accent);color:#111}
 #copied{width:100%;box-sizing:border-box;margin-top:6px;font-size:10px;user-select:text;-webkit-user-select:text}
@@ -75,19 +79,20 @@ canvas{display:block}
 </head>
 <body>
 <div class="hud" id="lb"></div><div class="hud" id="status"></div>
-<div class="tac" id="plan"><div id="planhead"><span id="planname"></span><button id="nextplay" aria-label="Next plan">⇄</button></div><canvas id="plancv"></canvas></div>
-<div class="tac" id="radio" hidden><div id="radiohead"><b>TEAM CHAT</b><button id="regroup">REGROUP</button></div><div id="radiolog"></div>
-<div id="cmds"><button id="c1">FOLLOW</button><button id="c2">COVER FIRE</button><button id="c3">FALL BACK</button><button id="x1">END</button><button id="x2">CANCEL</button><button id="x3">CANCEL</button></div></div><button id="swapview" aria-label="Switch plan and chat"></button>
+<div class="tac" id="plan"><div id="planhead"><span id="planname"></span><button id="nextplay" aria-label="Next plan">⇄<span class="k"> (F)</span></button></div><canvas id="plancv"></canvas></div>
+<div class="tac" id="radio" hidden><div id="radiohead"><b>TEAM CHAT</b><button id="regroup">REGROUP<span class="k"> (4)</span></button></div><div id="radiolog"></div>
+<div id="cmds"><button id="c1">FOLLOW<span class="k"> (1)</span></button><button id="c2">COVER FIRE<span class="k"> (2)</span></button><button id="c3">FALL BACK<span class="k"> (3)</span></button><button id="x1">END<span class="k"> (1)</span></button><button id="x2">CANCEL<span class="k"> (2)</span></button><button id="x3">CANCEL<span class="k"> (3)</span></button></div></div><button id="swapview" aria-label="Switch plan and chat"></button>
 <div class="hud" id="ammo"></div><div class="w" id="w2"></div><div class="w" id="w1"></div>
 <div id="hpw"><div id="hpb"></div><div id="hpt"></div></div>
 <div id="cross"><i></i><i></i><i></i><i></i></div><div id="jb"></div><div id="jk"></div><div id="vig"></div>
 <div class="b" id="bf">FIRE</div><div class="b" id="br">RELOAD</div><div class="b" id="bc">CROUCH</div><div class="b" id="bj">JUMP</div><div class="b" id="ba">AIM</div>
 <div id="unit"></div><button id="gear" aria-label="Controls settings">⚙</button>
-<div id="editor">Drag any button to move it. Tap one to resize it.
-<label><span id="sname">Size</span><input id="size" type="range" min="10" max="45" step="1"><b id="sizev"></b></label>
+<div id="editor"><p class="tch">Drag any button to move it. Tap one to resize it.</p><p class="pc">Computer controls. Press Esc to free the mouse, then click ⚙ to open this.</p>
+<table id="keys" class="pc"><tr><td>W A S D</td><td>Move</td></tr><tr><td>Shift</td><td>Sprint (hold, moving forward)</td></tr><tr><td>Space</td><td>Jump / stand up</td></tr><tr><td>C or Ctrl</td><td>Crouch, again to go prone, again to stand (slide while moving)</td></tr><tr><td>Mouse</td><td>Aim</td></tr><tr><td>Left click</td><td>Fire (click once to capture the mouse)</td></tr><tr><td>Right click</td><td>Aim down sights (hold)</td></tr><tr><td>R</td><td>Reload</td></tr><tr><td>Q</td><td>Swap weapon</td></tr><tr><td>1</td><td>Follow me (again to end)</td></tr><tr><td>2</td><td>Cover fire (again to cancel)</td></tr><tr><td>3</td><td>Fall back (again to cancel)</td></tr><tr><td>4</td><td>Regroup</td></tr><tr><td>Tab</td><td>Switch plan / chat</td></tr><tr><td>F</td><td>Next plan (squad leader only)</td></tr><tr><td>Esc</td><td>Free the mouse</td></tr></table>
+<label class="tch"><span id="sname">Size</span><input id="size" type="range" min="10" max="45" step="1"><b id="sizev"></b></label>
 <label><span>Look speed</span><input id="sens" type="range" min="30" max="300" step="5"><b id="sensv"></b></label>
 <label><span>Aim speed</span><input id="ads" type="range" min="30" max="300" step="5"><b id="adsv"></b></label>
-<div><button id="reset">Reset</button><button id="copy">Copy numbers</button><button id="done">Done</button></div>
+<div><button id="reset" class="tch">Reset</button><button id="copy" class="tch">Copy numbers</button><button id="done">Done</button></div>
 <textarea id="copied" rows="3" readonly hidden></textarea></div>
 <div id="msg"><h1>CG SEIGE</h1>
 <p>5v5 team deathmatch in a shelled town. You fight with the US squad against the Germans; your teammates call their plans on the radio. First team to 50 kills wins. Crouch or go prone to climb through windows.</p>
