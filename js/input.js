@@ -1,7 +1,7 @@
 // input.js: Keyboard, mouse and touch controls, including crouch/prone button.
 // ---------- input ----------
 const K={};let fire=false,aiming=false,locked=false,crouchDown=0,crouchHeld=false;
-function startSlide(){const sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);let mx=joy.dx,mz=joy.dy;if(K.KeyW)mz=-1;if(K.KeyS)mz=1;if(K.KeyA)mx=-1;if(K.KeyD)mx=1;
+function startSlide(){const sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);let mx=joy.dx,mz=joy.dy;if(K[KEYS.fwd])mz=-1;if(K[KEYS.back])mz=1;if(K[KEYS.left])mx=-1;if(K[KEYS.right])mx=1;
  let wx=mx*cs+mz*sn,wz=-mx*sn+mz*cs;const l=Math.hypot(wx,wz)||1;slide(P,wx/l,wz/l)}
 function stancePress(){if(!P.alive)return;
  if(P.stance=='prone'){standUp();return}
@@ -11,9 +11,9 @@ function stanceRelease(){}
 function standUp(){if(P.alive&&!P.down&&!onSill(P)){ // a knockdown has to play out first
  P.stance='stand';P.supine=false;P.slideT=0;P.flipT=0;P.fallT=0}}
 function jumpOrStand(){P.stance=='stand'?jump(P):standUp()}
-addEventListener('keydown',e=>{if(e.repeat||editing)return;K[e.code]=1;if(e.code=='KeyR')reload(P);if(e.code=='KeyQ')swapWeapon(P);if(e.code=='KeyC'||e.code=='ControlLeft')stancePress();if(e.code=='Space')jumpOrStand()});
+addEventListener('keydown',e=>{if(e.repeat||editing)return;K[e.code]=1;if(e.code==KEYS.reload)reload(P);if(e.code==KEYS.swap)swapWeapon(P);if(e.code==KEYS.crouch||e.code=='ControlLeft')stancePress();if(e.code==KEYS.jump)jumpOrStand()});
 addEventListener('blur',()=>{for(const k in K)K[k]=0;fire=false;aiming=false;crouchHeld=false});
-addEventListener('keyup',e=>{K[e.code]=0;if(e.code=='KeyC'||e.code=='ControlLeft')stanceRelease()});
+addEventListener('keyup',e=>{K[e.code]=0;if(e.code==KEYS.crouch||e.code=='ControlLeft')stanceRelease()});
 R.domElement.addEventListener('mousedown',e=>{if(touch)return;if(!locked&&P.alive)R.domElement.requestPointerLock?.();else if(e.button==2)aiming=true;else if(e.button==0)fire=true});
 addEventListener('mouseup',e=>{if(e.button==2)aiming=false;else if(e.button==0)fire=false});addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement==R.domElement);

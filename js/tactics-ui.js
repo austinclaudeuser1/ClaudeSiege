@@ -47,7 +47,7 @@ function drawPlan(){const g=planCv.getContext?.('2d');if(!g)return;const css=pla
   // the symbol at the tip, on a dark disc so it reads over lines and buildings
   g.save();g.translate(...pts[n]);g.fillStyle='#0e1116e6';g.beginPath();g.arc(0,0,u*4.6,0,7);g.fill();g.scale(u*3.3,u*3.3);jobIcon(g,r.job);g.restore()}}
 function showTac(){const plan=tacView=='plan';if(!plan)unread=false;$('plan').hidden=!plan;$('radio').hidden=plan;
- $('swapview').innerHTML=(plan?'CHAT':'PLAN')+'<span class="k"><br>(Tab)</span>'+(unread?'<i></i>':'');const re=!!TAC[P.team].regroup;$('nextplay').classList.toggle('hot',re);if(plan){$('planname').textContent=re?'REGROUP':TAC[P.team].play.name;drawPlan()}}
+ $('swapview').innerHTML=(plan?'CHAT':'PLAN')+'<span class="k"><br>('+keyName(KEYS.view)+')</span>'+(unread?'<i></i>':'');const re=!!TAC[P.team].regroup;$('nextplay').classList.toggle('hot',re);if(plan){$('planname').textContent=re?'REGROUP':TAC[P.team].play.name;drawPlan()}}
 function chatArrived(){if(tacView=='plan'&&!unread){unread=true;showTac()}}
 function toggleView(){tacView=tacView=='plan'?'chat':'plan';showTac()}
 // only #1 can change the plan
@@ -64,6 +64,6 @@ function cmdKey(i){if(editing||over||!P.alive)return;const t=CMDS[i],mine=under(
  const more=t=='follow'&&matesOf(P).some(b=>!mine.includes(b)&&b.pos.distanceTo(P.pos)<=RANGE.follow);
  mine.length&&!more?stop(i):press(i)}
 for(const[id,fn]of[['swapview',toggleView],['nextplay',nextPlay],['regroup',callRegroup],...CMDS.flatMap((t,i)=>[['c'+(i+1),()=>press(i)],['x'+(i+1),()=>stop(i)]])])$(id).addEventListener('pointerdown',e=>{if(editing)return;e.preventDefault();e.stopPropagation();fn()});
-addEventListener('keydown',e=>{if(e.code=='Tab'){e.preventDefault();if(!e.repeat&&!editing)toggleView()}else if(e.repeat||editing)return;else if(e.code=='KeyF')nextPlay();else if(e.code=='Digit4')callRegroup();else{const i=['Digit1','Digit2','Digit3'].indexOf(e.code);if(i>=0)cmdKey(i)}});
+addEventListener('keydown',e=>{if(e.code==KEYS.view){e.preventDefault();if(!e.repeat&&!editing)toggleView()}else if(e.repeat||editing)return;else if(e.code==KEYS.next)nextPlay();else if(e.code==KEYS.regroup)callRegroup();else{const i=[KEYS.follow,KEYS.cover,KEYS.fall].indexOf(e.code);if(i>=0)cmdKey(i)}});
 addEventListener('resize',()=>{if(tacView=='plan')drawPlan()});
-showTac();cmdSync();
+showTac();cmdSync();keyHints();
