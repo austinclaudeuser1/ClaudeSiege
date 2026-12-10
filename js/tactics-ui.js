@@ -18,9 +18,8 @@ function liveLine(e,r){const pts=routeLine(r,e.team),end=pts[pts.length-1];let s
  const p={x:e.pos.x,z:e.pos.z};
  if(s.ni<0){let bd=1e9;pts.forEach((q,k)=>{const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;s.ni=k}})}
  while(s.ni<pts.length-1&&Math.hypot(pts[s.ni].x-p.x,pts[s.ni].z-p.z)<5)s.ni++; // only ever moves forward along the route
- s.t-=planDt;if(s.t<=0||!s.tail.length){s.t=.8+Math.random()*.4;const w=pts[s.ni];
-  s.tail=Math.hypot(w.x-p.x,w.z-p.z)>4&&!walkLine(p.x,p.z,w.x,w.z)||(e.order?.help||e.cmd||e.cvr)?findPath(p.x,p.z,w.x,w.z,costFor(e)):[w];
-  s.tail=s.tail.concat(pts.slice(s.ni+1))}
+ s.t-=planDt;if(s.t<=0||!s.tail.length){s.t=.8+Math.random()*.4;const w=pts[s.ni],ahead=pts.slice(s.ni);
+  s.tail=walkLine(p.x,p.z,w.x,w.z)?pull(p.x,p.z,ahead):findPath(p.x,p.z,w.x,w.z,costFor(e,false)).concat(ahead.slice(1))}
  while(s.tail.length>1&&Math.hypot(s.tail[0].x-p.x,s.tail[0].z-p.z)<3)s.tail.shift();
  const tgt=resample([p,...s.tail],NS);
  if(!s.sm)s.sm=tgt.map(q=>({...q}));else{const k=Math.min(1,planDt*6);s.sm.forEach((q,i)=>{let dx=(tgt[i].x-q.x)*k,dz=(tgt[i].z-q.z)*k;const l=Math.hypot(dx,dz);if(l>.6){dx*=.6/l;dz*=.6/l}q.x+=dx;q.z+=dz})}

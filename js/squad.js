@@ -16,8 +16,12 @@ function openSpot(x,z){x=Math.max(-H+3,Math.min(H-3,x));z=Math.max(-H+3,Math.min
 // extra path cost for one bot: where teammates have been dying, and where teammates are right now (so they take different ways)
 const pathCost=new Float32Array(NW*NW);
 function stampCost(grid,x,z,r,v){for(let i=cellOf(x-r);i<=cellOf(x+r);i++)for(let j=cellOf(z-r);j<=cellOf(z+r);j++){const k=1-Math.hypot(i-H+.5-x,j-H+.5-z)/r;if(k>0)grid[i+j*NW]+=v*k}}
-function costFor(b){const q=SQ[b.team];if(!q)return null;pathCost.set(q.danger);
- for(const o of ALL){if(o===b||o.team!=b.team||!o.alive)continue;stampCost(pathCost,o.pos.x,o.pos.z,5,2.5);if(o.dest)stampCost(pathCost,o.dest.x,o.dest.z,5,1.5)}
+// safety bends a route, it doesn't rewrite it: a cell never costs more than 1.6x normal because of danger (and 1.9x with teammates in the way),
+// so a safer way is only taken when it is barely longer. spread=false leaves teammates out (the map's lines)
+function costFor(b,spread=true){const q=SQ[b.team];if(!q)return null;pathCost.set(q.danger);
+ for(let i=0;i<pathCost.length;i++)if(pathCost[i]>.6)pathCost[i]=.6;
+ if(spread)for(const o of ALL){if(o===b||o.team!=b.team||!o.alive)continue;stampCost(pathCost,o.pos.x,o.pos.z,3.5,.5);if(o.dest)stampCost(pathCost,o.dest.x,o.dest.z,3.5,.3)}
+ for(let i=0;i<pathCost.length;i++)if(pathCost[i]>.9)pathCost[i]=.9;
  return pathCost}
 // how crowded a spot is: distance to the nearest teammate (or where a teammate is headed)
 function room(b,x,z){let m=30;for(const o of ALL){if(o===b||o.team!=b.team||!o.alive)continue;m=Math.min(m,Math.hypot(o.pos.x-x,o.pos.z-z));const d=o.dest||o.order?.spot;if(d)m=Math.min(m,Math.hypot(d.x-x,d.z-z))}return m}

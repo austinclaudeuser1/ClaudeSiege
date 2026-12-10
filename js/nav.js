@@ -24,4 +24,6 @@ function findPath(ax,az,bx,bz,extra){const s=cellOf(ax)+cellOf(az)*NW,g=cellOf(b
   for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){if(!dx&&!dz)continue;const x=cx+dx,z=cz+dz;if(x<0||z<0||x>=NW||z>=NW)continue;const n=x+z*NW;
    if(done[n]||(blocked[n]&&n!==g))continue;if(dx&&dz&&(blocked[x+cz*NW]||blocked[cx+z*NW]))continue;const v=cost[c]+(dx&&dz?1.414:1)+(extra?extra[n]:0);
    if(v<cost[n]){cost[n]=v;from[n]=c;const hx=Math.abs(x-gx),hz=Math.abs(z-gz);push([v+Math.max(hx,hz)+.414*Math.min(hx,hz),n])}}}
- if(from[g]<0)return[{x:bx,z:bz}];const path=[];for(let c=g;c!==s;c=from[c])path.push({x:c%NW-H+.5,z:((c/NW)|0)-H+.5});return path.reverse()}
+ if(from[g]<0)return[{x:bx,z:bz}];const path=[];for(let c=g;c!==s;c=from[c])path.push({x:c%NW-H+.5,z:((c/NW)|0)-H+.5});return pull(ax,az,path.reverse())}
+// string pulling: from each point, jump straight to the furthest later point that can be walked to directly
+function pull(ax,az,path){const out=[];let cx=ax,cz=az,i=0;while(i<path.length){let j=Math.min(path.length-1,i+60);while(j>i&&!walkLine(cx,cz,path[j].x,path[j].z))j--;out.push(path[j]);cx=path[j].x;cz=path[j].z;i=j+1}return out}
