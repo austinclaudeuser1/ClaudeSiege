@@ -88,7 +88,7 @@ function checkOrder(b){if(!b.order||b.order.tac!==TAC[b.team])takeOrder(b)}
 function travel(b,spot,dt,near=1.8){const left=Math.hypot(spot.x-b.pos.x,spot.z-b.pos.z);if(left<near){b.dest=null;return null}
  if(!b.dest){if(b.wait>0){b.wait-=dt;return{dir:null,stance:'crouch'}}setDest(b,(b.threat&&left>12&&nextHop(b,spot,b.threat))||spot)}
  else if(!b.threat&&Math.hypot(b.dest.x-spot.x,b.dest.z-spot.z)>4)setDest(b,spot);
- const dir=follow(b,dt);if(!dir)b.wait=b.threat?rand(.15,.5):0;return{dir,sprint:!!dir&&(left>10||!!b.threat),stance:'crouch'}}
+ const dir=follow(b,dt);if(!dir)b.wait=b.threat?rand(.15,.5)/nerveOf(b):0;return{dir,sprint:!!dir&&(left>10||!!b.threat),stance:'crouch'}}
 // go to a spot, stay a while, then pick another
 function roam(b,dt,pick,lo,hi){const o=b.order;if(!o.spot){o.spot=pick();o.hold=rand(lo,hi);b.dest=null}
  const m=travel(b,o.spot,dt);if(m)return m;o.hold-=dt;if(o.hold<=0)o.spot=null;return{dir:null,stance:'crouch'}}
@@ -146,7 +146,7 @@ function orderStep(b,dt){checkOrder(b);const o=b.order,team=b.team;
  // attacker: keep pressing, onto known enemies or through the target area
  if(o.job=='gun'){const q=SQ[team],f=enemyFocus(q);
   if(o.push){o.push-=dt;if(o.push>0)return{dir:null,stance:'crouch'};o.push=0}
-  else if(!o.spot&&f&&q.age-(b.pushAt??-99)>14&&Math.hypot(f.x-b.pos.x,f.z-b.pos.z)<60){b.pushAt=q.age;o.push=1.5;callCover(b,f);say(b,"I'm pushing, cover me",'push',8);return{dir:null,stance:'crouch'}}}
+  else if(!o.spot&&f&&q.age-(b.pushAt??-99)>14&&Math.hypot(f.x-b.pos.x,f.z-b.pos.z)<60){b.pushAt=q.age;o.push=1.5;callCover(b,f);say(b,b.pushLines?b.pushLines[Math.random()*b.pushLines.length|0]:"I'm pushing, cover me",'push',8);return{dir:null,stance:'crouch'}}}
  if(o.job=='gun')return roam(b,dt,()=>{const f=enemyFocus(SQ[team]);if(f)return leash(b,firingSpot(b,f,5,18)||openSpot(f.x,f.z));const a=playAim(team);return leash(b,openSpot(a.x+rand(-12,12),a.z+rand(-6,14)*fwdOf(team)))},1.5,4);
  // guard (and support with nobody left to support): hold cover near the end of the line
  return roam(b,dt,()=>{const c=coverSpots.filter(s=>Math.hypot(s.x-o.end.x,s.z-o.end.z)<7&&room(b,s.x,s.z)>3);return c[Math.random()*c.length|0]||o.end},7,13)}
@@ -160,6 +160,9 @@ function callHelp(v,from){const q=SQ[v.team];if(!q)return;const pos={x:from.pos.
  h.order.help={at:pos,t:12,spot:null};h.order.spot=null;h.dest=null;h.cover=null;h.wait=0;}
 function squadDeath(v,from){const q=SQ[v.team],e=SQ[from.team];if(!q||!e)return;
  stampCost(q.danger,v.pos.x,v.pos.z,7,5);
+ // mood: the killer is fired up, mates who saw it nearby are shaken (the careful ones most)
+ if(!from.isPlayer)from.mood=Math.min(.5,(from.mood||0)+.2);
+ for(const o of squadBots(v.team))if(o!==v&&o.pos.distanceTo(v.pos)<22)o.mood=Math.max(-.5,(o.mood||0)-.18*(1.6-(o.nerve||1)*.6));
  q.contacts.delete(v);e.contacts.delete(v);
  const mate=squadBots(v.team).filter(o=>o!==v).sort((a,b)=>a.pos.distanceTo(v.pos)-b.pos.distanceTo(v.pos))[0];
  if(mate)report(mate,from,from.pos,false);
