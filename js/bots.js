@@ -4,7 +4,7 @@ const tmp=new THREE.Vector3();
 const angWrap=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
 const rand=(a,b)=>a+Math.random()*(b-a);
 const yawTo=(b,p)=>Math.atan2(-(p.x-b.pos.x),-(p.z-b.pos.z));
-function resetBrain(e){Object.assign(e,{order:null,cmd:null,cvr:null,sayT:0,advT:rand(2,4),blind:0,push:0,dest:null,path:[],wait:0,threat:null,threatT:0,hurtT:0,flinch:0,peeking:false,peekT:0,lowT:0,prevX:e.pos.x,prevZ:e.pos.z,peekSpot:null,cover:null,watch:0,watchT:0,strafe:1,strafeT:0,fightT:0,repath:0,stuck:0})}
+function resetBrain(e){Object.assign(e,{order:null,cmd:null,cvr:null,sayT:0,advT:rand(2,4),blind:0,push:0,dest:null,path:[],wait:0,threat:null,threatT:0,hurtT:0,flinch:0,peeking:false,peekT:0,lowT:0,prevX:e.pos.x,prevZ:e.pos.z,peekSpot:null,cover:null,watch:0,watchT:0,strafe:1,strafeT:0,fightT:0,repath:0,stuck:0,mdir:null})}
 // shot at: remember where it came from and get to cover right away
 function botHurt(b,from){if(b.moving&&b.stance=='stand'&&onGround(b)&&Math.random()<.5)botSlide(b);b.threat=from.pos.clone();b.threatT=7;b.hurtT=2.5;b.flinch=.35;b.heard=b.threat.clone();b.alert=3;b.cover=null;b.dest=null;b.peeking=false;b.peekT=rand(.5,1.2);b.wait=0;callHelp(b,from)}
 // same slide as the player, along the way the bot is running, only if there is room
@@ -45,6 +45,8 @@ function follow(b,dt){if(!b.dest)return null;if(Math.hypot(b.dest.x-b.pos.x,b.de
 function findPeek(b,t){const a=yawTo(b,t.pos),e=chestOf(t,tmp);for(const d of[1.2,2.2,3.2])for(const s of[1,-1]){const x=b.pos.x+Math.cos(a)*s*d,z=b.pos.z-Math.sin(a)*s*d;
  if(isFree(x,z)&&walkLine(b.pos.x,b.pos.z,x,z)&&los(x,1.6,z,e.x,e.y,e.z))return{x,z}}return null}
 function turnTo(b,yaw,dt,rate=6){const turn=rate*dt,d=angWrap(yaw-b.yaw);b.yaw+=Math.max(-turn,Math.min(turn,d))}
+// looking around (not aiming): eases in and out of a turn like a head does, instead of a fixed-speed swivel that stops dead
+function glance(b,yaw,dt,rate=4){const d=angWrap(yaw-b.yaw),cap=rate*1.5*dt;b.yaw+=Math.max(-cap,Math.min(cap,d*Math.min(1,dt*rate*1.4)))}
 function botThink(b,dt){
  const eye=eyeOf(b,new THREE.Vector3());
  // vision every ~0.12s: field of view 110°, range limited by distance and target stance
@@ -63,8 +65,8 @@ function botThink(b,dt){
  // choose target: nearest fully detected visible enemy
  let best=null,bd=1e9;for(const o of b.vis||[])if(o.alive&&b.det.get(o)>=1){const d=o.pos.distanceTo(b.pos);if(d<bd){bd=d;best=o}}
  if(best!==b.target){if(best){b.react=.22+Math.random()*.25/b.skill;b.err.set((Math.random()-.5)*.35,(Math.random()-.5)*.2).multiplyScalar(1+bd/40)}
-  else{b.dest=null;b.wait=rand(.2,.8)}
-  b.target=best;b.peekSpot=null;b.fightT=rand(.8,1.6)}
+  else{b.dest=null;b.wait=rand(.05,.3)}
+  b.target=best;b.peekSpot=null;b.fightT=rand(.4,1.1)}
  b.threatT-=dt;b.hurtT-=dt;b.flinch-=dt;b.alert-=dt;if(b.threatT<=0)b.threat=null;if(b.alert<=0)b.heard=null;
  if(b.cvr&&(b.cvr.t-=dt)<=0){b.cvr=null;b.dest=null}
  let dir=null,sprint=false,stance='stand',aimed=false;
@@ -116,11 +118,13 @@ function botThink(b,dt){
    dir=follow(b,dt);sprint=!!dir;if(!dir)stance='crouch'}
   else{b.cover=null;checkOrder(b);const o=(b.cvr?coverStep(b,dt,eye):cmdStep(b,dt))||orderStep(b,dt);aimed=!!o.aimed;dir=o.dir;sprint=!!o.sprint;if(!dir)stance=o.stance;}
   // where to look: threats and noises first, then what the team has called out, otherwise sweep
-  if(!sprint&&!aimed){b.watchT-=dt;if(b.watchT<=0){b.watchT=rand(.7,1.6);b.watch=rand(-1.4,1.4)}
+  // mostly small glances, now and then a proper look to the side
+  if(!sprint&&!aimed){b.watchT-=dt;if(b.watchT<=0){const big=Math.random()<.25;b.watchT=big?rand(.6,1.2):rand(1,2.4);b.watch=big?rand(-1.3,1.3):b.watch*.4+rand(-.35,.35)}
    let focus=b.heard||b.threat,cd=60;if(!focus)for(const c of SQ[b.team].contacts.values()){const d=Math.hypot(c.x-b.pos.x,c.z-b.pos.z);if(d<cd){cd=d;focus=c}}
-   turnTo(b,focus?yawTo(b,focus)+b.watch*.35:yawTo(b,{x:b.pos.x*.5,z:-baseZ(b.team)})+b.watch,dt,4)}
+   // nothing known: on the move, look roughly where you're going; standing, look toward the enemy end
+   glance(b,focus?yawTo(b,focus)+b.watch*.35:dir?Math.atan2(-dir.x,-dir.z)+b.watch*.45:yawTo(b,{x:b.pos.x*.5,z:-baseZ(b.team)})+b.watch,dt,focus?4.5:3.5)}
   if(sprint&&dir)turnTo(b,Math.atan2(-dir.x,-dir.z),dt,14)}
- const up=perchStep(b,dt);if(up){dir=up.dir;sprint=false;stance='stand';b.cover=null;if(!b.target&&dir)turnTo(b,Math.atan2(-dir.x,-dir.z),dt,10);else if(!b.target&&up.face!=null)turnTo(b,up.face+b.watch*.4,dt,3)}
+ const up=perchStep(b,dt);if(up){dir=up.dir;sprint=false;stance='stand';b.cover=null;if(!b.target&&dir)glance(b,Math.atan2(-dir.x,-dir.z),dt,8);else if(!b.target&&up.face!=null)glance(b,up.face+b.watch*.4,dt,3)}
  b.stance=dir?'stand':stance; // on the move they run upright; crouch and prone are for holding still
  // sliding, rolling over and the moment after: stay down
  b.lowT-=dt;
@@ -131,6 +135,9 @@ function botThink(b,dt){
  for(const o of ALL){if(o===b||!o.alive||o.team!=b.team||Math.abs(o.pos.y-b.pos.y)>1)continue;const x=b.pos.x-o.pos.x,z=b.pos.z-o.pos.z,d=Math.hypot(x,z);
   if(dir&&!b.perch&&d<4&&d>.01){const k=(1-d/4)*.9,nx=dir.x+x/d*k,nz=dir.z+z/d*k,l=Math.hypot(nx,nz);if(l>.2&&isFree(b.pos.x+nx/l,b.pos.z+nz/l))dir={x:nx/l,z:nz/l}}
   if(d<.8){const k=d>.01?dt*1.5/d:0;b.pos.x+=x*k||(b.slot%2?1:-1)*dt;b.pos.z+=z*k}}
+ // momentum: the way they move swings round over a fraction of a second instead of snapping (sharp reversals still go at once)
+ if(dir&&!b.perch){const m=b.mdir;if(m&&m.x*dir.x+m.z*dir.z>-.3){const k=Math.min(1,dt*(b.target?12:7)),nx=m.x+(dir.x-m.x)*k,nz=m.z+(dir.z-m.z)*k,l=Math.hypot(nx,nz);
+  if(l>.2&&isFree(b.pos.x+nx/l*.6,b.pos.z+nz/l*.6))dir={x:nx/l,z:nz/l}}b.mdir={x:dir.x,z:dir.z}}else b.mdir=null;
  b.prevX=b.pos.x;b.prevZ=b.pos.z;
  let mx=0,mz=0;if(dir){const sn=Math.sin(b.yaw),cs=Math.cos(b.yaw);mx=dir.x*cs-dir.z*sn;mz=dir.x*sn+dir.z*cs}
  const prog=moveBody(b,mx,mz,sprint&&mz<-.5,dt);

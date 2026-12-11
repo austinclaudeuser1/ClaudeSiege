@@ -7,26 +7,17 @@ function jobIcon(g,job){g.fillStyle=g.strokeStyle='#fff';g.lineWidth=.22;
  else if(job=='wall'){for(let r=0;r<3;r++)for(let x=-1-(r%2)*.45;x<1;x+=.9){const a=Math.max(-1,x),b=Math.min(1,x+.74);if(b-a>.1)g.fillRect(a,-.8+r*.58,b-a,.44)}}
  else if(job=='reticle'){g.beginPath();g.arc(0,0,.68,0,7);g.moveTo(-1.1,0);g.lineTo(-.25,0);g.moveTo(1.1,0);g.lineTo(.25,0);g.moveTo(0,-1.1);g.lineTo(0,-.25);g.moveTo(0,1.1);g.lineTo(0,.25);g.stroke()}
  else{g.beginPath();g.moveTo(-.85,-.8);g.quadraticCurveTo(0,-1.15,.85,-.8);g.quadraticCurveTo(.85,.45,0,1);g.quadraticCurveTo(-.85,.45,-.85,-.8);g.fill()}}
-// each soldier's live line. The safe way round (shortest, avoiding where teammates have died) is worked out about once a second,
-// then resampled to a fixed number of points that glide toward it every frame, so the line flows instead of jumping
+// each soldier's live line: the same way round that the bot actually walks (routeTail, squad.js),
+// resampled to a fixed number of points that glide toward it every frame, so the line flows instead of jumping
 const NS=22,live=new Map();let planDt=0,planAcc=0;
 function resample(poly,n){const c=[0];let L=0;for(let i=1;i<poly.length;i++){L+=Math.hypot(poly[i].x-poly[i-1].x,poly[i].z-poly[i-1].z);c.push(L)}
  const out=[];let j=1;for(let k=0;k<n;k++){const d=L*k/(n-1);while(j<poly.length-1&&c[j]<d)j++;const a=poly[j-1],b=poly[j],t=Math.max(0,Math.min(1,(d-c[j-1])/((c[j]-c[j-1])||1)));out.push({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t})}return out}
-function liveLine(e,r){const pts=routeLine(r,e.team),end=pts[pts.length-1];let s=live.get(e);
- if(!s||s.r!==r||s.alive!==e.alive){s={r,alive:e.alive,seg:null,tail:[],t:0,sm:null};live.set(e,s)}
- if(!e.alive)return pts; // waiting to respawn: the plain route
- const p={x:e.pos.x,z:e.pos.z};
- // progress along the route is the segment you are nearest to, and it only ever moves forward, so the line never sends you back for a point you cut past
- const sd=(a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/l));return Math.hypot(a.x+dx*t-p.x,a.z+dz*t-p.z)},last=pts.length-2;
- if(s.seg==null){let bd=1e9;for(let k=0;k<=last;k++){const d=sd(pts[k],pts[k+1]);if(d<bd){bd=d;s.seg=k}}}
- else{let bd=sd(pts[s.seg],pts[s.seg+1]);for(let k=s.seg+1;k<=Math.min(last,s.seg+3);k++){const d=sd(pts[k],pts[k+1]);if(d<bd-.5){bd=d;s.seg=k}}}
- let ni=s.seg+1;if(ni<pts.length-1&&Math.hypot(pts[ni].x-p.x,pts[ni].z-p.z)<3)ni++;
- s.t-=planDt;if(s.t<=0||!s.tail.length){s.t=.8+Math.random()*.4;const w=pts[ni];
-  s.tail=(walkLine(p.x,p.z,w.x,w.z)?[w]:findPath(p.x,p.z,w.x,w.z,costFor(e,false))).concat(pts.slice(ni+1))}
- while(s.tail.length>1&&Math.hypot(s.tail[0].x-p.x,s.tail[0].z-p.z)<3)s.tail.shift();
- const tgt=resample([p,...s.tail],NS);
- if(!s.sm)s.sm=tgt.map(q=>({...q}));else{const k=Math.min(1,planDt*6);s.sm.forEach((q,i)=>{let dx=(tgt[i].x-q.x)*k,dz=(tgt[i].z-q.z)*k;const l=Math.hypot(dx,dz);if(l>.6){dx*=.6/l;dz*=.6/l}q.x+=dx;q.z+=dz})}
- s.sm[0]={x:p.x,z:p.z};s.sm[NS-1]={x:end.x,z:end.z};return s.sm}
+function liveLine(e,r){const pts=routeLine(r,e.team),end=pts[pts.length-1];
+ if(!e.alive){live.delete(e);return pts} // waiting to respawn: the plain route
+ const p={x:e.pos.x,z:e.pos.z},tgt=resample([p,...routeTail(e,r).tail],NS);let sm=live.get(e);
+ if(!sm||sm.r!==r){sm={r,pts:tgt.map(q=>({...q}))};live.set(e,sm)}
+ else{const k=Math.min(1,planDt*10);sm.pts.forEach((q,i)=>{let dx=(tgt[i].x-q.x)*k,dz=(tgt[i].z-q.z)*k;const l=Math.hypot(dx,dz);if(l>1.2){dx*=1.2/l;dz*=1.2/l}q.x+=dx;q.z+=dz})}
+ sm.pts[0]={x:p.x,z:p.z};sm.pts[NS-1]={x:end.x,z:end.z};return sm.pts}
 function planUpdate(dt){planAcc+=dt;if(tacView!='plan'||over||planAcc<1/30)return;planDt=Math.min(planAcc,.1);planAcc=0;drawPlan()}
 // the whole town, flat and plain, with your base at the bottom
 function drawPlan(){const g=planCv.getContext?.('2d');if(!g)return;const css=planCv.clientWidth||160,size=Math.round(css*Math.min(devicePixelRatio||1,3));if(planCv.width!=size)planCv.width=planCv.height=size;
