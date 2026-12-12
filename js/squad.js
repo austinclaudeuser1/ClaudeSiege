@@ -23,6 +23,25 @@ function costFor(b,spread=true){const q=SQ[b.team];if(!q)return null;pathCost.se
  if(spread)for(const o of ALL){if(o===b||o.team!=b.team||!o.alive)continue;stampCost(pathCost,o.pos.x,o.pos.z,3.5,.08);if(o.dest)stampCost(pathCost,o.dest.x,o.dest.z,3.5,.05)}
  for(let i=0;i<pathCost.length;i++)if(pathCost[i]>.15)pathCost[i]=.15;
  return pathCost}
+// ---------- the route line, shared by the bot and the map ----------
+// from where a soldier is now: straight to the next route point when it can be walked to, otherwise round whatever is in the way,
+// then the rest of the route. Bots walk exactly this and the plan map draws exactly this, so the line is the path taken
+const lineState=new Map();
+function routeTail(e,r){const pts=routeLine(r,e.team),now=performance.now()/1000;let s=lineState.get(e);
+ if(!s||s.r!==r||!e.alive){s={r,seg:null,ni:-1,tail:pts.slice(1),t:0};lineState.set(e,s)}
+ if(!e.alive||pts.length<2)return s;
+ const p=e.pos,last=pts.length-2;
+ // progress along the route is the segment you are nearest to, and it only moves forward, so you are never sent back for a point you cut past
+ const sd=(a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/l));return Math.hypot(a.x+dx*t-p.x,a.z+dz*t-p.z)};
+ if(s.seg==null){let bd=1e9;for(let k=0;k<=last;k++){const d=sd(pts[k],pts[k+1]);if(d<bd){bd=d;s.seg=k}}}
+ else{let bd=sd(pts[s.seg],pts[s.seg+1]);for(let k=s.seg+1;k<=Math.min(last,s.seg+3);k++){const d=sd(pts[k],pts[k+1]);if(d<bd-.5){bd=d;s.seg=k}}}
+ let ni=s.seg+1;if(ni<pts.length-1&&Math.hypot(pts[ni].x-p.x,pts[ni].z-p.z)<3)ni++;
+ if(now>=s.t||s.ni!==ni||!s.tail.length){s.t=now+.8+Math.random()*.4;s.ni=ni;const w=pts[ni];
+  s.tail=(walkLine(p.x,p.z,w.x,w.z)?[w]:findPath(p.x,p.z,w.x,w.z,costFor(e,false))).concat(pts.slice(ni+1))}
+ while(s.tail.length>1&&(Math.hypot(s.tail[0].x-p.x,s.tail[0].z-p.z)<.8||Math.hypot(s.tail[1].x-p.x,s.tail[1].z-p.z)<3.5&&walkLine(p.x,p.z,s.tail[1].x,s.tail[1].z)))s.tail.shift();
+ return s}
+// the point a set distance ahead along [here, ...tail]
+function along(p,tail,dist){let ax=p.x,az=p.z;for(const q of tail){const l=Math.hypot(q.x-ax,q.z-az);if(l>=dist){const k=dist/l;return{x:ax+(q.x-ax)*k,z:az+(q.z-az)*k}}dist-=l;ax=q.x;az=q.z}return{x:ax,z:az}}
 // how crowded a spot is: distance to the nearest teammate (or where a teammate is headed)
 function room(b,x,z){let m=30;for(const o of ALL){if(o===b||o.team!=b.team||!o.alive)continue;m=Math.min(m,Math.hypot(o.pos.x-x,o.pos.z-z));const d=o.dest||o.order?.spot;if(d)m=Math.min(m,Math.hypot(d.x-x,d.z-z))}return m}
 // a place to shoot at a point from: hidden when crouched, can see it standing, not next to a teammate
@@ -62,14 +81,14 @@ function legs(line){const out=[];for(let i=1;i<line.length;i++){const a=line[i-1
 function takeOrder(b){const tac=TAC[b.team],r=tac.route.get(b),line=routeLine(r,b.team),path=legs(line);let i=0,bd=1e9;
  path.forEach((p,k)=>{const d=Math.hypot(p.x-b.pos.x,p.z-b.pos.z);if(d<bd){bd=d;i=k}});
  const end=path[path.length-1];
- b.order={tac,job:r.job,path,i,end,done:false,spot:null,hold:0,help:null,house:r.job=='reticle'?lotAt(end):-1,idle:0};b.dest=null;b.cover=null;b.wait=rand(0,.8)}
+ b.order={tac,job:r.job,path,i,end,done:false,spot:null,hold:0,help:null,house:r.job=='reticle'?lotAt(end):-1,idle:0};b.dest=null;b.cover=null;b.wait=rand(0,.2)}
 // make sure the order matches the current plan (a new plan takes effect at once)
 function checkOrder(b){if(!b.order||b.order.tac!==TAC[b.team])takeOrder(b)}
 // walk to a spot, cover to cover when there is danger. Returns null once there
 function travel(b,spot,dt,near=1.8){const left=Math.hypot(spot.x-b.pos.x,spot.z-b.pos.z);if(left<near){b.dest=null;return null}
  if(!b.dest){if(b.wait>0){b.wait-=dt;return{dir:null,stance:'crouch'}}setDest(b,(b.threat&&left>12&&nextHop(b,spot,b.threat))||spot)}
  else if(!b.threat&&Math.hypot(b.dest.x-spot.x,b.dest.z-spot.z)>4)setDest(b,spot);
- const dir=follow(b,dt);if(!dir)b.wait=b.threat?rand(.4,1.2):0;return{dir,sprint:!!dir&&(left>10||!!b.threat),stance:'crouch'}}
+ const dir=follow(b,dt);if(!dir)b.wait=b.threat?rand(.15,.5)/nerveOf(b):0;return{dir,sprint:!!dir&&(left>10||!!b.threat),stance:'crouch'}}
 // go to a spot, stay a while, then pick another
 function roam(b,dt,pick,lo,hi){const o=b.order;if(!o.spot){o.spot=pick();o.hold=rand(lo,hi);b.dest=null}
  const m=travel(b,o.spot,dt);if(m)return m;o.hold-=dt;if(o.hold<=0)o.spot=null;return{dir:null,stance:'crouch'}}
@@ -108,20 +127,26 @@ function orderStep(b,dt){checkOrder(b);const o=b.order,team=b.team;
   const m=travel(b,o.help.spot,dt);if(!m)o.help.t=Math.min(o.help.t,4);if(o.help.t<=0){takeOrder(b);return{dir:null,stance:'crouch'}}return m||{dir:null,stance:'crouch'}}
  // (an attacker who has only just respawned, far back, is left to catch up on their own)
  let mate=o.job=='wall'?attackerFor(b):null;if(mate&&mate.pos.distanceTo(b.pos)>26&&(b.pos.z-mate.pos.z)*fwdOf(team)>0)mate=null;
- // skip a route point that can already be walked past (one leg at most)
- if(!o.done&&o.i<o.path.length-1){const n=o.path[o.i+1];if(Math.hypot(n.x-b.pos.x,n.z-b.pos.z)<14&&walkLine(b.pos.x,b.pos.z,n.x,n.z))o.i++}
- if(!o.done){const p=o.path[o.i],last=o.i==o.path.length-1;
-  // support doesn't run off ahead of its attacker, and goes straight to them once they are past
+ if(!o.done){const near=o.job=='reticle'?1:2.2,left=Math.hypot(o.end.x-b.pos.x,o.end.z-b.pos.z);
+  let slow=false;
+  // support doesn't run off ahead of its attacker (eases off rather than freezing), and goes straight to them once they are past
   if(mate){const gap=mate.pos.distanceTo(b.pos),ahead=(b.pos.z-mate.pos.z)*fwdOf(team);
-   if(gap>14&&ahead>0)return{dir:null,stance:'crouch'};if(gap>16&&ahead<-8){o.done=true;return{dir:null,stance:'crouch'}}}
-  const m=travel(b,p,dt,last&&o.job=='reticle'?1:2.2);if(m)return m;if(last)o.done=true;else o.i++;return{dir:null,stance:'stand'}}
+   if(gap>20&&ahead>10)return{dir:null,stance:'crouch'};if(gap>14&&ahead>6)slow=true;if(gap>16&&ahead<-8){o.done=true;b.dest=null;return{dir:null,stance:'crouch'}}}
+  if(left<near){o.done=true;b.dest=null;return{dir:null,stance:'stand'}}
+  const s=routeTail(b,o.tac.route.get(b)||{pts:[[o.end.x,o.end.z]],job:o.job});
+  // under fire: bound cover to cover toward a point further along the line
+  if(b.threat){const m=travel(b,along(b.pos,s.tail,14),dt);if(m)return m;return{dir:null,stance:'crouch'}}
+  b.dest=null;if(b.wait>0){b.wait-=dt;return{dir:null,stance:'crouch'}}
+  // walk the drawn line, steering at a point a little ahead so corners are rounded like the line on the map
+  let c=along(b.pos,s.tail,2.4);if(!walkLine(b.pos.x,b.pos.z,c.x,c.z))c=s.tail[0]||o.end;
+  const dx=c.x-b.pos.x,dz=c.z-b.pos.z,l=Math.hypot(dx,dz)||1;return{dir:{x:dx/l,z:dz/l},sprint:!slow&&left>10,stance:'crouch'}}
  if(o.job=='reticle')return longRange(b,dt);
  // support: keep cover just behind the attacker
  if(mate){if(o.spot&&Math.hypot(o.spot.x-mate.pos.x,o.spot.z-mate.pos.z)>12)o.spot=null;return roam(b,dt,()=>leash(b,behind(b,mate,objective(team))),3,6)}
  // attacker: keep pressing, onto known enemies or through the target area
  if(o.job=='gun'){const q=SQ[team],f=enemyFocus(q);
   if(o.push){o.push-=dt;if(o.push>0)return{dir:null,stance:'crouch'};o.push=0}
-  else if(!o.spot&&f&&q.age-(b.pushAt??-99)>14&&Math.hypot(f.x-b.pos.x,f.z-b.pos.z)<60){b.pushAt=q.age;o.push=1.5;callCover(b,f);say(b,"I'm pushing, cover me",'push',8);return{dir:null,stance:'crouch'}}}
+  else if(!o.spot&&f&&q.age-(b.pushAt??-99)>14&&Math.hypot(f.x-b.pos.x,f.z-b.pos.z)<60){b.pushAt=q.age;o.push=1.5;callCover(b,f);say(b,b.pushLines?b.pushLines[Math.random()*b.pushLines.length|0]:"I'm pushing, cover me",'push',8);return{dir:null,stance:'crouch'}}}
  if(o.job=='gun')return roam(b,dt,()=>{const f=enemyFocus(SQ[team]);if(f)return leash(b,firingSpot(b,f,5,18)||openSpot(f.x,f.z));const a=playAim(team);return leash(b,openSpot(a.x+rand(-12,12),a.z+rand(-6,14)*fwdOf(team)))},1.5,4);
  // guard (and support with nobody left to support): hold cover near the end of the line
  return roam(b,dt,()=>{const c=coverSpots.filter(s=>Math.hypot(s.x-o.end.x,s.z-o.end.z)<7&&room(b,s.x,s.z)>3);return c[Math.random()*c.length|0]||o.end},7,13)}
@@ -135,6 +160,9 @@ function callHelp(v,from){const q=SQ[v.team];if(!q)return;const pos={x:from.pos.
  h.order.help={at:pos,t:12,spot:null};h.order.spot=null;h.dest=null;h.cover=null;h.wait=0;}
 function squadDeath(v,from){const q=SQ[v.team],e=SQ[from.team];if(!q||!e)return;
  stampCost(q.danger,v.pos.x,v.pos.z,7,5);
+ // mood: the killer is fired up, mates who saw it nearby are shaken (the careful ones most)
+ if(!from.isPlayer)from.mood=Math.min(.5,(from.mood||0)+.2);
+ for(const o of squadBots(v.team))if(o!==v&&o.pos.distanceTo(v.pos)<22)o.mood=Math.max(-.5,(o.mood||0)-.18*(1.6-(o.nerve||1)*.6));
  q.contacts.delete(v);e.contacts.delete(v);
  const mate=squadBots(v.team).filter(o=>o!==v).sort((a,b)=>a.pos.distanceTo(v.pos)-b.pos.distanceTo(v.pos))[0];
  if(mate)report(mate,from,from.pos,false);
