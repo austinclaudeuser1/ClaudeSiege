@@ -11,8 +11,8 @@ function areaName(team,p){const f=fwdOf(team),s=p.x*f,d=p.z*f;
  if(Math.abs(p.x)<12&&Math.abs(p.z)<12)return'the crossroads';
  return(s>16?'left side':s<-16?'right side':'centre')+(d>16?', their end':d<-16?', our end':'')}
 // nearest walkable point
-function openSpot(x,z){x=Math.max(-H+3,Math.min(H-3,x));z=Math.max(-H+3,Math.min(H-3,z));if(isFree(x,z))return{x,z};
- for(let r=1;r<9;r++)for(let a=0;a<8;a++){const px=x+Math.cos(a*.785)*r,pz=z+Math.sin(a*.785)*r;if(isFree(px,pz))return{x:px,z:pz}}return{x,z}}
+function openSpot(x,z){x=Math.max(-H+3,Math.min(H-3,x));z=Math.max(-H+3,Math.min(H-3,z));if(isGround(x,z))return{x,z};
+ for(let r=1;r<9;r++)for(let a=0;a<8;a++){const px=x+Math.cos(a*.785)*r,pz=z+Math.sin(a*.785)*r;if(isGround(px,pz))return{x:px,z:pz}}return{x,z}}
 // extra path cost for one bot: where teammates have been dying, and where teammates are right now (so they take different ways)
 const pathCost=new Float32Array(NW*NW);
 function stampCost(grid,x,z,r,v){for(let i=cellOf(x-r);i<=cellOf(x+r);i++)for(let j=cellOf(z-r);j<=cellOf(z+r);j++){const k=1-Math.hypot(i-H+.5-x,j-H+.5-z)/r;if(k>0)grid[i+j*NW]+=v*k}}

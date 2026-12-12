@@ -52,7 +52,7 @@ function puff(p,col,n=7,sz=.06){for(let i=0;i<n;i++){const m=new THREE.Mesh(box(
 function loadout(e){const W=CFG.weapons;e.wpn='rifle';e.ammo=W.rifle.mag;e.mags=W.rifle.spare;e.other={wpn:'pistol',ammo:W.pistol.mag,mags:W.pistol.spare};e.swapT=0;setGun(e.isPlayer?gun:e.gun,e.wpn)}
 // US holds the north end of town, the Germans the south end
 const baseZ=team=>(team=='us'?-1:1)*(H-7);
-function spawnPoint(team){let best=null,bs=-1;for(let k=0;k<60;k++){const p=new THREE.Vector3((rnd()*2-1)*34,0,baseZ(team)+(rnd()*2-1)*4);if(!isFree(p.x,p.z))continue;
+function spawnPoint(team){let best=null,bs=-1;for(let k=0;k<60;k++){const p=new THREE.Vector3((rnd()*2-1)*34,0,baseZ(team)+(rnd()*2-1)*4);if(!isFree(p.x,p.z)||!spawnOK(p.x,p.z))continue;
  let m=1e9;for(const e of ALL)if(e.alive)m=Math.min(m,e.pos.distanceTo(p)*(e.team==team?4:1));m=Math.min(m,12)+Math.random();if(m>bs){bs=m;best=p}}return best||new THREE.Vector3(0,0,baseZ(team))}
 function spawn(e){e.vault=null;e.perch=null;e.alive=false;e.pos.copy(spawnPoint(e.team));e.vy=0;e.hp=100;loadout(e);e.reloading=0;e.stance='stand';e.alive=true;e.det.clear();e.target=null;e.alert=0;e.heard=null;e.recoil=0;e.cd=0;e.regen=0;
  e.yaw=Math.atan2(e.pos.x,e.pos.z);e.pitch=0;e.bodyYaw=e.yaw;e.slideT=0;e.flipT=0;if(e.isPlayer)aiming=false;e.supine=false;e.sup=0;e.crouch=e.prone=0;resetBrain(e);resetBody(e);clearWounds(e);if(e.g){e.g.visible=true;e.rig.rotation.set(0,0,0);e.legs.forEach(l=>l.rotation.set(0,0,0))}}
