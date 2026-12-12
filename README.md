@@ -10,8 +10,7 @@ Read only the file you need. Every file starts with a one-line comment saying wh
 | `index.html` | HUD markup, CSS, script load order |
 | `js/config.js` | `CFG` tunables (team size, kill goal, damage, fire rate, speeds, stance heights) |
 | `js/scene.js` | renderer, sky shader, lights, textures, materials |
-| `js/sketch.js` | the hand-drawn map as data (pixel coords of the scan) + `sk()` pixel-to-world conversion |
-| `js/map.js` | builds the map from sketch.js: trenches, bridges, ladders, hills, bunker, houses, gun house, cars, trees + collision (`collide`, `groundAt`) |
+| `js/map.js` | ruined town layout (`house`, `rubble`, `crater`) + collision (`collide`, `groundAt`) |
 | `js/nav.js` | bot pathfinding grid, cover spots, line-of-sight test |
 | `js/entities.js` | teams and uniforms, soldier/rifle models, entity objects, effects, team spawns |
 | `js/ragdoll.js` | bullet reactions: sprung joints, leg knockdown, death ragdoll physics, shootable bodies |
@@ -23,7 +22,6 @@ Read only the file you need. Every file starts with a one-line comment saying wh
 | `js/squad.js` | team AI: shared sightings, running the plan's routes and jobs, helping, German plan changes, danger memory, radio feed |
 | `js/plays.js` | playbook plans (waypoints and jobs), ranks, route lines |
 | `js/commands.js` | follow, cover fire, fall back, regroup: ranges, rank override, bot behaviour |
-| `js/mapview.js` | paints the colour map (plan view background; `map.html` shows it big) |
 | `js/tactics-ui.js` | top-right box: plan map and chat toggle, plan and command buttons, keys |
 | `js/main.js` | frame loop, camera, leaderboard/HUD |
 

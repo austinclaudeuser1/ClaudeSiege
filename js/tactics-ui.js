@@ -19,11 +19,11 @@ function liveLine(e,r){const pts=routeLine(r,e.team),end=pts[pts.length-1];
  else{const k=Math.min(1,planDt*10);sm.pts.forEach((q,i)=>{let dx=(tgt[i].x-q.x)*k,dz=(tgt[i].z-q.z)*k;const l=Math.hypot(dx,dz);if(l>1.2){dx*=1.2/l;dz*=1.2/l}q.x+=dx;q.z+=dz})}
  sm.pts[0]={x:p.x,z:p.z};sm.pts[NS-1]={x:end.x,z:end.z};return sm.pts}
 function planUpdate(dt){planAcc+=dt;if(tacView!='plan'||over||planAcc<1/30)return;planDt=Math.min(planAcc,.1);planAcc=0;drawPlan()}
-// the whole battlefield in colour (mapview.js), with your base at the bottom
+// the whole town, flat and plain, with your base at the bottom
 function drawPlan(){const g=planCv.getContext?.('2d');if(!g)return;const css=planCv.clientWidth||160,size=Math.round(css*Math.min(devicePixelRatio||1,3));if(planCv.width!=size)planCv.width=planCv.height=size;
  const k=size/(H*2),X=x=>(H-x)*k,Y=z=>(H-z)*k,u=size/100;
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,size,size);
- g.drawImage(mapTerrain(size),0,0);
+ g.fillStyle='#5b6470';for(const[x0,x1,z0,z1]of lots)g.fillRect(X(x1),Y(z1),(x1-x0)*k,(z1-z0)*k);
  const mine=TAC[P.team];if(!mine||mine.regroup)return;
  // your route last so it sits on top
  const list=[...mine.route].sort((a,b)=>a[0].isPlayer-b[0].isPlayer);
