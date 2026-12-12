@@ -68,6 +68,12 @@ canvas{display:block}
 .pc{display:none}body.kb .pc{display:block}body.kb #editor .tch{display:none}body.kb.editing .b{display:none}
 #keys{margin:6px 0 0;border-collapse:collapse;width:100%}#keys td{padding:2px 0;border-top:1px solid #fff2}#keys td:first-child{color:var(--accent);font-weight:800;width:42%;padding-right:6px}#keys td:last-child{font-weight:500}
 #editor p{margin:0}
+#ctlbtn{position:fixed;z-index:3;top:calc(var(--t) + 9*var(--u) + 36px);left:var(--l);padding:5px 7px;border-radius:6px;border:1px solid #fff6;background:#0007;color:var(--fg);font:800 11px system-ui,sans-serif;cursor:pointer}
+.editing #ctlbtn{display:none}
+#ctl{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:#000a;touch-action:auto}#ctl[hidden]{display:none}
+#ctlbox{box-sizing:border-box;width:min(560px,calc(100vw - 20px));max-height:calc(100vh - 20px);overflow-y:auto;padding:12px 14px;border-radius:10px;background:#0e1116f4;border:1px solid #fff4;font-size:13px}
+#ctlbox>b{color:var(--accent);font-size:15px;letter-spacing:2px}#ctlrows{width:100%;margin-top:6px;border-collapse:collapse}#ctlrows td{padding:3px 0;border-top:1px solid #fff2;font-weight:500}#ctlrows td:first-child{color:var(--accent);font-weight:800;width:38%;padding-right:8px}
+#ctlnote{margin:8px 0 0;color:var(--dim);font-weight:400}#ctlbox div{display:flex;gap:8px;margin-top:10px}#ctlbox div button{flex:1;padding:8px;border:0;border-radius:6px;background:#fff2;color:var(--fg);font:inherit;cursor:pointer}#ctlbox #ctlclose{background:var(--accent);color:#111}#editor input[type=number]{flex:none;width:52px;padding:2px 3px;border:1px solid #fff4;border-radius:4px;background:#fff1;color:var(--fg);font:inherit;touch-action:auto}
 #keys .kbtn,#keys #keyreset{flex:none;width:100%;padding:3px 4px;border:1px solid #fff4;border-radius:5px;background:#fff2;color:var(--accent);font:800 12px system-ui,sans-serif;cursor:pointer}#keys .kbtn.wait{background:var(--accent);color:#111}#keys #keyreset{color:var(--fg)}
 #unit{position:fixed;width:calc(100*var(--u));height:0;visibility:hidden}
 #gear{position:fixed;z-index:3;top:calc(var(--t) + 9*var(--u));left:var(--l);width:30px;height:30px;padding:0;border-radius:6px;border:1px solid #fff6;background:#0007;color:var(--fg);font-size:18px;cursor:pointer}
@@ -87,12 +93,13 @@ canvas{display:block}
 <div id="hpw"><div id="hpb"></div><div id="hpt"></div></div>
 <div id="cross"><i></i><i></i><i></i><i></i></div><div id="jb"></div><div id="jk"></div><div id="vig"></div>
 <div class="b" id="bf">FIRE</div><div class="b" id="br">RELOAD</div><div class="b" id="bc">CROUCH</div><div class="b" id="bj">JUMP</div><div class="b" id="ba">AIM</div>
-<div id="unit"></div><button id="gear" aria-label="Controls settings">⚙</button>
-<div id="editor"><p class="tch">Drag any button to move it. Tap one to resize it.</p><p class="pc">Computer controls. Click a key to change it, then press the new key (Esc cancels). Press Esc to free the mouse, then click ⚙ to open this.</p>
+<div id="unit"></div><button id="gear" aria-label="Controls settings">⚙</button><button id="ctlbtn">CONTROLS</button>
+<div id="ctl" hidden><div id="ctlbox"><b>CONTROLS</b><table id="ctlrows"></table><p id="ctlnote"></p><div><button id="ctlsettings">⚙ Settings</button><button id="ctlclose">Close</button></div></div></div>
+<div id="editor"><p class="tch">Drag any button to move it. Tap one to resize it.</p><p class="pc">Computer controls. Click a key or mouse button to change it, then press the new one (Esc cancels). Press Esc to free the mouse, then click ⚙ to open this.</p>
 <table id="keys" class="pc"></table>
 <label class="tch"><span id="sname">Size</span><input id="size" type="range" min="10" max="45" step="1"><b id="sizev"></b></label>
-<label><span>Look speed</span><input id="sens" type="range" min="30" max="300" step="5"><b id="sensv"></b></label>
-<label><span>Aim speed</span><input id="ads" type="range" min="30" max="300" step="5"><b id="adsv"></b></label>
+<label><span>Look speed</span><input id="sens" type="range" min="30" max="300" step="5"><input id="sensn" type="number" min="5" max="1000" step="5">%</label>
+<label><span>Aim speed</span><input id="ads" type="range" min="30" max="300" step="5"><input id="adsn" type="number" min="5" max="1000" step="5">%</label>
 <div><button id="reset" class="tch">Reset</button><button id="copy" class="tch">Copy numbers</button><button id="done">Done</button></div>
 <textarea id="copied" rows="3" readonly hidden></textarea></div>
 <div id="msg"><h1>CG SEIGE</h1>

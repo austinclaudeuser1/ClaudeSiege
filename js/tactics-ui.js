@@ -64,6 +64,6 @@ function cmdKey(i){if(editing||over||!P.alive)return;const t=CMDS[i],mine=under(
  const more=t=='follow'&&matesOf(P).some(b=>!mine.includes(b)&&b.pos.distanceTo(P.pos)<=RANGE.follow);
  mine.length&&!more?stop(i):press(i)}
 for(const[id,fn]of[['swapview',toggleView],['nextplay',nextPlay],['regroup',callRegroup],...CMDS.flatMap((t,i)=>[['c'+(i+1),()=>press(i)],['x'+(i+1),()=>stop(i)]])])$(id).addEventListener('pointerdown',e=>{if(editing)return;e.preventDefault();e.stopPropagation();fn()});
-addEventListener('keydown',e=>{if(e.code==KEYS.view){e.preventDefault();if(!e.repeat&&!editing)toggleView()}else if(e.repeat||editing)return;else if(e.code==KEYS.next)nextPlay();else if(e.code==KEYS.regroup)callRegroup();else{const i=[KEYS.follow,KEYS.cover,KEYS.fall].indexOf(e.code);if(i>=0)cmdKey(i)}});
+addEventListener('keydown',e=>{if(e.code==KEYS.view){if(editing)return;e.preventDefault();if(!e.repeat)toggleView()}else if(e.repeat||editing)return;else if(e.code==KEYS.next)nextPlay();else if(e.code==KEYS.regroup)callRegroup();else{const i=[KEYS.follow,KEYS.cover,KEYS.fall].indexOf(e.code);if(i>=0)cmdKey(i)}});
 addEventListener('resize',()=>{if(tacView=='plan')drawPlan()});
 showTac();cmdSync();keyHints();

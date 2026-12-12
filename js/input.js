@@ -14,8 +14,8 @@ function jumpOrStand(){P.stance=='stand'?jump(P):standUp()}
 addEventListener('keydown',e=>{if(e.repeat||editing)return;K[e.code]=1;if(e.code==KEYS.reload)reload(P);if(e.code==KEYS.swap)swapWeapon(P);if(e.code==KEYS.crouch||e.code=='ControlLeft')stancePress();if(e.code==KEYS.jump)jumpOrStand()});
 addEventListener('blur',()=>{for(const k in K)K[k]=0;fire=false;aiming=false;crouchHeld=false});
 addEventListener('keyup',e=>{K[e.code]=0;if(e.code==KEYS.crouch||e.code=='ControlLeft')stanceRelease()});
-R.domElement.addEventListener('mousedown',e=>{if(touch)return;if(!locked&&P.alive)R.domElement.requestPointerLock?.();else if(e.button==2)aiming=true;else if(e.button==0)fire=true});
-addEventListener('mouseup',e=>{if(e.button==2)aiming=false;else if(e.button==0)fire=false});addEventListener('contextmenu',e=>e.preventDefault());
+R.domElement.addEventListener('mousedown',e=>{if(touch)return;if(!locked&&P.alive)R.domElement.requestPointerLock?.();else if(e.button==MOUSE.aim)aiming=true;else if(e.button==MOUSE.fire)fire=true;if(e.button==1)e.preventDefault()});
+addEventListener('mouseup',e=>{if(e.button==MOUSE.aim)aiming=false;else if(e.button==MOUSE.fire)fire=false});addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement==R.domElement);
 const lookBy=(dx,dy,s)=>{s*=SET.sens*(aiming?SET.ads:1)/(typeof zoom=='number'?zoom:1);P.yaw-=dx*s;P.pitch=Math.max(-1.45,Math.min(1.45,P.pitch-dy*s))};
 addEventListener('mousemove',e=>{if(locked)lookBy(e.movementX,e.movementY,.0021)});
