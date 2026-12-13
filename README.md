@@ -10,7 +10,7 @@ Read only the file you need. Every file starts with a one-line comment saying wh
 | `index.html` | HUD markup, CSS, script load order |
 | `js/config.js` | `CFG` tunables (team size, kill goal, damage, fire rate, speeds, stance heights) |
 | `js/scene.js` | renderer, sky shader, lights, textures, materials |
-| `js/map.js` | ruined town layout (`house`, `rubble`, `crater`) + collision (`collide`, `groundAt`) |
+| `js/map.js` | 120x168 m war-torn town: roads, trench network (fire steps, ladders, plank bridges), shell holes, ruined buildings + collision (`collide`, `groundAt`, terrain heightfield) |
 | `js/nav.js` | bot pathfinding grid, cover spots, line-of-sight test |
 | `js/entities.js` | teams and uniforms, soldier/rifle models, entity objects, effects, team spawns |
 | `js/ragdoll.js` | bullet reactions: sprung joints, leg knockdown, death ragdoll physics, shootable bodies |

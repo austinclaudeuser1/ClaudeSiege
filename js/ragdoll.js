@@ -1,8 +1,8 @@
 // ragdoll.js: Bullet reactions: sprung joints, aim knock, knockdown, death ragdoll.
 // All angles are offsets added on top of the normal pose.
 const FALL=.65;
-// mid-fall: can't shoot
-const reeling=e=>e.fallT>0;
+// mid-fall or on a ladder: can't shoot
+const reeling=e=>e.fallT>0||!!e.climb;
 const JOINTS=['tipX','tipZ','neckX','neckZ','lean','roll','twist','shL','shR','elL','elR','hipL','hipR','knL','knR'];
 function resetBody(e){revive(e);e.j={};for(const n of JOINTS)e.j[n]={x:0,v:0,to:0};Object.assign(e,{fallT:0,down:false,invT:0,kickY:0,kickP:0,dead:null})}
 const kick=(e,n,v)=>e.j[n].v+=v;

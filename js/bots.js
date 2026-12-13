@@ -22,9 +22,9 @@ function resetBrain(e){Object.assign(e,{order:null,cmd:null,cvr:null,sayT:0,advT
 function botHurt(b,from){const n=nerveOf(b);if(b.moving&&b.stance=='stand'&&onGround(b)&&Math.random()<.35*b.wits)botSlide(b);b.threat=from.pos.clone();b.threatT=7;b.hurtT=2.5*(1.6-n*.6);b.flinch=.35*b.reflex;b.mood-=.08/n;b.heard=b.threat.clone();b.alert=3;b.cover=null;b.dest=null;b.peeking=false;b.peekT=rand(.5,1.2);b.wait=0;callHelp(b,from)}
 // same slide as the player, along the way the bot is running, only if there is room
 function botSlide(b){const dx=b.pos.x-b.prevX,dz=b.pos.z-b.prevZ,l=Math.hypot(dx,dz);if(l<.01)return;
- if(!walkLine(b.pos.x,b.pos.z,b.pos.x+dx/l*5,b.pos.z+dz/l*5))return;slide(b,dx/l,dz/l);b.lowT=CFG.slideTime+rand(.5,.8)}
+ if(!walkLine(b.pos.x,b.pos.z,b.pos.x+dx/l*5,b.pos.z+dz/l*5,layerOf(b)))return;slide(b,dx/l,dz/l);b.lowT=CFG.slideTime+rand(.5,.8)}
 // hidden = a crouched body at this spot can't be seen from the threat
-const hidden=(s,th)=>!los(th.x,th.y+1.4,th.z,s.x,.95,s.z);
+const hidden=(s,th)=>!los(th.x,th.y+1.4,th.z,s.x,(s.y||0)+.95,s.z);
 function taken(b,s){return BOTS.some(o=>o!==b&&o.alive&&o.dest&&Math.hypot(o.dest.x-s.x,o.dest.z-s.z)<5)}
 // best nearby cover: close to us and hidden from the threat
 function findCover(b,th,max){let best=null,bs=1e9;for(const s of coverSpots){const d=Math.hypot(s.x-b.pos.x,s.z-b.pos.z);if(d>max||d>=bs)continue;
@@ -48,15 +48,15 @@ function perchStep(b,dt){const p=b.perch;if(!p)return null;const o=b.order,r=p.h
  if(l<(p.i?.45:.9)){p.t=0;if(!p.down){if(p.i<top)p.i++}else if(p.i>0)p.i--;else{end();return null}return{dir:null}}
  if(p.i==0&&!p.down){if(!b.dest)setDest(b,w);return{dir:follow(b,dt)||{x:dx/l,z:dz/l}}}
  return{dir:{x:dx/l,z:dz/l}}}
-function setDest(b,s){b.dest={x:s.x,z:s.z};b.path=findPath(b.pos.x,b.pos.z,s.x,s.z,costFor(b));b.repath=4}
+function setDest(b,s){b.dest={x:s.x,z:s.z,L:s.L};b.path=findPath(b.pos.x,b.pos.z,s.x,s.z,costFor(b),b.pos.y,s.L);b.repath=4}
 // returns the world direction to walk, or null once arrived
 function follow(b,dt){if(!b.dest)return null;if(Math.hypot(b.dest.x-b.pos.x,b.dest.z-b.pos.z)<.5){b.dest=null;return null}
  b.repath-=dt;if(b.repath<=0)setDest(b,b.dest);const p=b.path;
- while(p.length>1&&(Math.hypot(p[0].x-b.pos.x,p[0].z-b.pos.z)<.5||(Math.hypot(p[1].x-b.pos.x,p[1].z-b.pos.z)<3.5&&walkLine(b.pos.x,b.pos.z,p[1].x,p[1].z))))p.shift();
+ while(p.length>1&&(Math.hypot(p[0].x-b.pos.x,p[0].z-b.pos.z)<.5||(Math.hypot(p[1].x-b.pos.x,p[1].z-b.pos.z)<3.5&&p[1].L===layerOf(b)&&walkLine(b.pos.x,b.pos.z,p[1].x,p[1].z,layerOf(b)))))p.shift();
  const w=p[0]||b.dest,dx=w.x-b.pos.x,dz=w.z-b.pos.z,l=Math.hypot(dx,dz)||1;return{x:dx/l,z:dz/l}}
 // a step to the side from which the target can be shot while standing
 function findPeek(b,t){const a=yawTo(b,t.pos),e=chestOf(t,tmp);for(const d of[1.2,2.2,3.2])for(const s of[1,-1]){const x=b.pos.x+Math.cos(a)*s*d,z=b.pos.z-Math.sin(a)*s*d;
- if(isFree(x,z)&&walkLine(b.pos.x,b.pos.z,x,z)&&los(x,1.6,z,e.x,e.y,e.z))return{x,z}}return null}
+ if(isFree(x,z,layerOf(b))&&walkLine(b.pos.x,b.pos.z,x,z,layerOf(b))&&los(x,b.pos.y+1.6,z,e.x,e.y,e.z))return{x,z}}return null}
 function turnTo(b,yaw,dt,rate=6){const turn=rate*dt,d=angWrap(yaw-b.yaw);b.yaw+=Math.max(-turn,Math.min(turn,d))}
 // looking around (not aiming): eases in and out of a turn like a head does, instead of a fixed-speed swivel that stops dead
 function glance(b,yaw,dt,rate=4){const d=angWrap(yaw-b.yaw),cap=rate*1.5*dt;b.yaw+=Math.max(-cap,Math.min(cap,d*Math.min(1,dt*rate*1.4)))}
@@ -146,11 +146,11 @@ function botThink(b,dt){
  if(sprint&&dir&&b.dest){const d=Math.hypot(b.dest.x-b.pos.x,b.dest.z-b.pos.z);if(d>4&&d<5.5&&b.path.length<2&&Math.random()<dt*8)botSlide(b)}
  // keep your spacing: steer away from close teammates while moving, and never stand on top of one
  for(const o of ALL){if(o===b||!o.alive||o.team!=b.team||Math.abs(o.pos.y-b.pos.y)>1)continue;const x=b.pos.x-o.pos.x,z=b.pos.z-o.pos.z,d=Math.hypot(x,z);
-  if(dir&&!b.perch&&d<4&&d>.01){const k=(1-d/4)*.9,nx=dir.x+x/d*k,nz=dir.z+z/d*k,l=Math.hypot(nx,nz);if(l>.2&&isFree(b.pos.x+nx/l,b.pos.z+nz/l))dir={x:nx/l,z:nz/l}}
+  if(dir&&!b.perch&&d<4&&d>.01){const k=(1-d/4)*.9,nx=dir.x+x/d*k,nz=dir.z+z/d*k,l=Math.hypot(nx,nz);if(l>.2&&isFree(b.pos.x+nx/l,b.pos.z+nz/l,layerOf(b)))dir={x:nx/l,z:nz/l}}
   if(d<.8){const k=d>.01?dt*1.5/d:0;b.pos.x+=x*k||(b.slot%2?1:-1)*dt;b.pos.z+=z*k}}
  // momentum: the way they move swings round over a fraction of a second instead of snapping (sharp reversals still go at once)
  if(dir&&!b.perch){const m=b.mdir;if(m&&m.x*dir.x+m.z*dir.z>-.3){const k=Math.min(1,dt*(b.target?12:7)),nx=m.x+(dir.x-m.x)*k,nz=m.z+(dir.z-m.z)*k,l=Math.hypot(nx,nz);
-  if(l>.2&&isFree(b.pos.x+nx/l*.6,b.pos.z+nz/l*.6))dir={x:nx/l,z:nz/l}}b.mdir={x:dir.x,z:dir.z}}else b.mdir=null;
+  if(l>.2&&isFree(b.pos.x+nx/l*.6,b.pos.z+nz/l*.6,layerOf(b)))dir={x:nx/l,z:nz/l}}b.mdir={x:dir.x,z:dir.z}}else b.mdir=null;
  b.prevX=b.pos.x;b.prevZ=b.pos.z;
  let mx=0,mz=0;if(dir){const sn=Math.sin(b.yaw),cs=Math.cos(b.yaw);mx=dir.x*cs-dir.z*sn;mz=dir.x*sn+dir.z*cs}
  const prog=moveBody(b,mx,mz,sprint&&mz<-.5,dt);
@@ -164,4 +164,10 @@ function pose(b,dt){const k=Math.min(1,dt*8);b.crouch+=((b.stance=='crouch')-b.c
  const hip=.85*(1-.42*b.crouch);b.up.position.y=hip;
  b.legs.forEach((l,i)=>{l.position.y=hip;l.scale.y=1-.42*b.crouch-.45*arch;l.rotation.x=arch>0?arch*1.5*(1-b.sup*2):b.moving&&b.prone<.5?Math.sin(b.bob*2+i*Math.PI)*.5:-.35*b.crouch});
  b.rig.rotation.set(-Math.PI/2*b.prone,Math.PI*b.sup,0);b.rig.position.y=.22*b.prone+.4*arch;b.rig.position.z=.9*b.prone;
- b.aim.rotation.x=b.pitch+Math.PI/2*b.prone*(1-2*b.sup);b.aim.position.z=-.3*b.sup;fallPose(b);applyJoints(b)}
+ b.aim.rotation.x=b.pitch+Math.PI/2*b.prone*(1-2*b.sup);b.aim.position.z=-.3*b.sup;fallPose(b);applyJoints(b);if(b.climb)climbPose(b);else if(b.climbed){b.climbed=false;b.up.rotation.x=0}
+ b.gun.visible=!b.climb}
+// on a ladder: hands reach up and pull alternately, knees come up one after the other, body leans in
+function climbPose(b){const ph=b.pos.y*(Math.PI*2/.6);b.climbed=true;
+ b.arms.forEach((a,i)=>{const w=Math.sin(ph+i*Math.PI);a.sh.rotation.set(1.3+.45*w,i?-.22:.22,0);a.el.rotation.x=-.5-.35*w});
+ b.legs.forEach((l,i)=>{const k=Math.max(0,Math.sin(ph+i*Math.PI+Math.PI/2));l.rotation.x=.95*k;b.knees[i].rotation.x=-1.1*k});
+ b.up.rotation.x=-.12;b.aim.rotation.x=-.2}

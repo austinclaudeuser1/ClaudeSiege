@@ -1,7 +1,7 @@
 // squad.js: Team brain: shared enemy sightings, carrying out the plan's routes and jobs, helping out, German plan changes, and the radio feed.
 // The plan (plays.js) is a plan, not a script: bots fight, detour, help each other and then pick their job back up.
 const SQ={};
-const newSquad=()=>({contacts:new Map(),danger:new Float32Array(NW*NW),streak:0,changed:0,age:0,helpT:0,said:{},tick:0});
+const newSquad=()=>({contacts:new Map(),danger:new Float32Array(NN),streak:0,changed:0,age:0,helpT:0,said:{},tick:0});
 function resetSquads(){for(const t in TEAMS)SQ[t]=newSquad();radioClear()}
 // ---------- map knowledge ----------
 // "forward" is toward the enemy; left/right are as seen by a team facing that way
@@ -11,11 +11,11 @@ function areaName(team,p){const f=fwdOf(team),s=p.x*f,d=p.z*f;
  if(Math.abs(p.x)<12&&Math.abs(p.z)<12)return'the crossroads';
  return(s>16?'left side':s<-16?'right side':'centre')+(d>16?', their end':d<-16?', our end':'')}
 // nearest walkable point
-function openSpot(x,z){x=Math.max(-H+3,Math.min(H-3,x));z=Math.max(-H+3,Math.min(H-3,z));if(isFree(x,z))return{x,z};
- for(let r=1;r<9;r++)for(let a=0;a<8;a++){const px=x+Math.cos(a*.785)*r,pz=z+Math.sin(a*.785)*r;if(isFree(px,pz))return{x:px,z:pz}}return{x,z}}
+function openSpot(x,z){x=Math.max(-HX+3,Math.min(HX-3,x));z=Math.max(-HZ+3,Math.min(HZ-3,z));if(free[0][cellOf(x,z)])return{x,z};
+ for(let r=.6;r<9;r+=.6)for(let a=0;a<12;a++){const px=x+Math.cos(a*.5236)*r,pz=z+Math.sin(a*.5236)*r;if(free[0][cellOf(px,pz)])return{x:px,z:pz}}return{x,z}}
 // extra path cost for one bot: where teammates have been dying, and where teammates are right now (so they take different ways)
-const pathCost=new Float32Array(NW*NW);
-function stampCost(grid,x,z,r,v){for(let i=cellOf(x-r);i<=cellOf(x+r);i++)for(let j=cellOf(z-r);j<=cellOf(z+r);j++){const k=1-Math.hypot(i-H+.5-x,j-H+.5-z)/r;if(k>0)grid[i+j*NW]+=v*k}}
+const pathCost=new Float32Array(NN);
+function stampCost(grid,x,z,r,v){for(let i=ci(x-r);i<=ci(x+r);i++)for(let j=cj(z-r);j<=cj(z+r);j++){const k=1-Math.hypot(ccx(i)-x,ccz(j)-z)/r;if(k>0)grid[i+j*NX]+=v*k}}
 // shortest route first, safety only a nudge: a cell never costs more than 1.12x normal because of danger (1.15x with teammates in the way),
 // so a safer way is only taken when it is just a little longer. spread=false leaves teammates out (the map's lines)
 function costFor(b,spread=true){const q=SQ[b.team];if(!q)return null;pathCost.set(q.danger);
@@ -37,8 +37,8 @@ function routeTail(e,r){const pts=routeLine(r,e.team),now=performance.now()/1000
  else{let bd=sd(pts[s.seg],pts[s.seg+1]);for(let k=s.seg+1;k<=Math.min(last,s.seg+3);k++){const d=sd(pts[k],pts[k+1]);if(d<bd-.5){bd=d;s.seg=k}}}
  let ni=s.seg+1;if(ni<pts.length-1&&Math.hypot(pts[ni].x-p.x,pts[ni].z-p.z)<3)ni++;
  if(now>=s.t||s.ni!==ni||!s.tail.length){s.t=now+.8+Math.random()*.4;s.ni=ni;const w=pts[ni];
-  s.tail=(walkLine(p.x,p.z,w.x,w.z)?[w]:findPath(p.x,p.z,w.x,w.z,costFor(e,false))).concat(pts.slice(ni+1))}
- while(s.tail.length>1&&(Math.hypot(s.tail[0].x-p.x,s.tail[0].z-p.z)<.8||Math.hypot(s.tail[1].x-p.x,s.tail[1].z-p.z)<3.5&&walkLine(p.x,p.z,s.tail[1].x,s.tail[1].z)))s.tail.shift();
+  s.tail=(w.L===undefined&&walkLine(p.x,p.z,w.x,w.z,layerOf(e))?[w]:findPath(p.x,p.z,w.x,w.z,costFor(e,false),e.pos.y,w.L)).concat(pts.slice(ni+1))}
+ while(s.tail.length>1&&(Math.hypot(s.tail[0].x-p.x,s.tail[0].z-p.z)<.8||Math.hypot(s.tail[1].x-p.x,s.tail[1].z-p.z)<3.5&&(s.tail[1].L===undefined||s.tail[1].L===layerOf(e))&&walkLine(p.x,p.z,s.tail[1].x,s.tail[1].z,layerOf(e))))s.tail.shift();
  return s}
 // the point a set distance ahead along [here, ...tail]
 function along(p,tail,dist){let ax=p.x,az=p.z;for(const q of tail){const l=Math.hypot(q.x-ax,q.z-az);if(l>=dist){const k=dist/l;return{x:ax+(q.x-ax)*k,z:az+(q.z-az)*k}}dist-=l;ax=q.x;az=q.z}return{x:ax,z:az}}
@@ -47,9 +47,9 @@ function room(b,x,z){let m=30;for(const o of ALL){if(o===b||o.team!=b.team||!o.a
 // a place to shoot at a point from: hidden when crouched, can see it standing, not next to a teammate
 function firingSpot(b,at,min,max,side){const c=[];for(const s of coverSpots){const d=Math.hypot(s.x-at.x,s.z-at.z);if(d<min||d>max)continue;
   const walk=Math.hypot(s.x-b.pos.x,s.z-b.pos.z);if(walk>45)continue;const crowd=room(b,s.x,s.z);if(crowd<6)continue;
-  c.push({s,v:Math.min(crowd,16)-walk*.5+(side?Math.max(-12,Math.min(12,(s.x-at.x)*side*.6)):0)+Math.random()*4})}
+  c.push({s,v:Math.min(crowd,16)-walk*.5-((s.L||0)!==layerOf(b)?14:0)+(side?Math.max(-12,Math.min(12,(s.x-at.x)*side*.6)):0)+Math.random()*4})}
  c.sort((a,z)=>z.v-a.v);let fallback=null;
- for(let i=0;i<c.length&&i<40;i++){const s=c[i].s;if(!los(s.x,CFG.eye.stand,s.z,at.x,1.2,at.z))continue;if(!los(s.x,.95,s.z,at.x,1.4,at.z))return s;fallback=fallback||s}
+ for(let i=0;i<c.length&&i<40;i++){const s=c[i].s;if(!los(s.x,(s.y||0)+CFG.eye.stand,s.z,at.x,1.2,at.z))continue;if(!los(s.x,(s.y||0)+.95,s.z,at.x,1.4,at.z))return s;fallback=fallback||s}
  return fallback}
 // ---------- radio ----------
 const radioLog=[];let radioGap=0;
@@ -96,7 +96,7 @@ function roam(b,dt,pick,lo,hi){const o=b.order;if(!o.spot){o.spot=pick();o.hold=
 function attackerFor(b){let best=null,bd=1e9;for(const[e,r]of b.order.tac.route){if(r.job!='gun'||!e.alive||e===b)continue;const p=routeLine(r,b.team),end=p[p.length-1],d=Math.hypot(end.x-b.order.end.x,end.z-b.order.end.z);if(d<bd){bd=d;best=e}}return best}
 // cover a little behind a teammate, with a view of the enemy
 function behind(b,m,at){const f=fwdOf(b.team);let best=null,bs=-1e9;for(const s of coverSpots){const d=Math.hypot(s.x-m.pos.x,s.z-m.pos.z);if(d<3.5||d>11||(s.z-m.pos.z)*f>2||room(b,s.x,s.z)<3)continue;
-  const v=-d+(los(s.x,CFG.eye.stand,s.z,at.x,1.2,at.z)?8:0)+Math.random()*3;if(v>bs){bs=v;best=s}}
+  const v=-d-((s.L||0)!==layerOf(b)?10:0)+(los(s.x,(s.y||0)+CFG.eye.stand,s.z,at.x,1.2,at.z)?8:0)+Math.random()*3;if(v>bs){bs=v;best=s}}
  return best||openSpot(m.pos.x,m.pos.z-f*5)}
 // ground-floor and upstairs window positions of a building, each with the way it faces
 function windowsOf(i,up){const[x0,x1,z0,z1]=lots[i],cx=(x0+x1)/2,cz=(z0+z1)/2,w=x1-x0,d=z1-z0,h=upstairsOf(i),front=h?h.front:Math.sign(-cz)||1,fz=cz+front*(d/2-.75);
@@ -122,7 +122,7 @@ function longRange(b,dt){const o=b.order,at=objective(b.team);if(o.house<0)retur
 const LEASH={gun:12,wall:10,reticle:8,shield:15};
 const leash=(b,s)=>{const e=b.order.end,L=LEASH[b.order.job]||12,d=Math.hypot(s.x-e.x,s.z-e.z);return d<=L?s:openSpot(e.x+(s.x-e.x)*L/d,e.z+(s.z-e.z)*L/d)};
 // returns {dir, sprint, stance} for a bot with nothing more urgent to do
-function orderStep(b,dt){checkOrder(b);const o=b.order,team=b.team;
+function orderStep(b,dt){b.tailNext=null;checkOrder(b);const o=b.order,team=b.team;
  if(o.help){o.help.t-=dt;if(!o.help.spot)o.help.spot=leash(b,firingSpot(b,o.help.at,8,32,Math.sign(b.pos.x-o.help.at.x)||1)||openSpot(o.help.at.x,o.help.at.z-fwdOf(team)*8));
   const m=travel(b,o.help.spot,dt);if(!m)o.help.t=Math.min(o.help.t,4);if(o.help.t<=0){takeOrder(b);return{dir:null,stance:'crouch'}}return m||{dir:null,stance:'crouch'}}
  // (an attacker who has only just respawned, far back, is left to catch up on their own)
@@ -136,9 +136,9 @@ function orderStep(b,dt){checkOrder(b);const o=b.order,team=b.team;
   const s=routeTail(b,o.tac.route.get(b)||{pts:[[o.end.x,o.end.z]],job:o.job});
   // under fire: bound cover to cover toward a point further along the line
   if(b.threat){const m=travel(b,along(b.pos,s.tail,14),dt);if(m)return m;return{dir:null,stance:'crouch'}}
-  b.dest=null;if(b.wait>0){b.wait-=dt;return{dir:null,stance:'crouch'}}
+  b.dest=null;b.tailNext=s.tail.slice(0,3);if(b.wait>0){b.wait-=dt;return{dir:null,stance:'crouch'}}
   // walk the drawn line, steering at a point a little ahead so corners are rounded like the line on the map
-  let c=along(b.pos,s.tail,2.4);if(!walkLine(b.pos.x,b.pos.z,c.x,c.z))c=s.tail[0]||o.end;
+  let c=along(b.pos,s.tail,2.4);if(!walkLine(b.pos.x,b.pos.z,c.x,c.z,layerOf(b)))c=s.tail[0]||o.end;
   const dx=c.x-b.pos.x,dz=c.z-b.pos.z,l=Math.hypot(dx,dz)||1;return{dir:{x:dx/l,z:dz/l},sprint:!slow&&left>10,stance:'crouch'}}
  if(o.job=='reticle')return longRange(b,dt);
  // support: keep cover just behind the attacker
@@ -149,7 +149,7 @@ function orderStep(b,dt){checkOrder(b);const o=b.order,team=b.team;
   else if(!o.spot&&f&&q.age-(b.pushAt??-99)>14&&Math.hypot(f.x-b.pos.x,f.z-b.pos.z)<60){b.pushAt=q.age;o.push=1.5;callCover(b,f);say(b,b.pushLines?b.pushLines[Math.random()*b.pushLines.length|0]:"I'm pushing, cover me",'push',8);return{dir:null,stance:'crouch'}}}
  if(o.job=='gun')return roam(b,dt,()=>{const f=enemyFocus(SQ[team]);if(f)return leash(b,firingSpot(b,f,5,18)||openSpot(f.x,f.z));const a=playAim(team);return leash(b,openSpot(a.x+rand(-12,12),a.z+rand(-6,14)*fwdOf(team)))},1.5,4);
  // guard (and support with nobody left to support): hold cover near the end of the line
- return roam(b,dt,()=>{const c=coverSpots.filter(s=>Math.hypot(s.x-o.end.x,s.z-o.end.z)<7&&room(b,s.x,s.z)>3);return c[Math.random()*c.length|0]||o.end},7,13)}
+ return roam(b,dt,()=>{const c0=coverSpots.filter(s=>Math.hypot(s.x-o.end.x,s.z-o.end.z)<7&&room(b,s.x,s.z)>3),c1=c0.filter(s=>s.L===layerOf(b)),c=c1.length?c1:c0;return c[Math.random()*c.length|0]||o.end},7,13)}
 // ---------- helping out ----------
 // someone is in trouble: the nearest free teammate moves to get an angle on the shooter
 function callHelp(v,from){const q=SQ[v.team];if(!q)return;const pos={x:from.pos.x,z:from.pos.z};
