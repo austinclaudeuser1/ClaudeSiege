@@ -60,6 +60,9 @@ function findPeek(b,t){const a=yawTo(b,t.pos),e=chestOf(t,tmp);for(const d of[1.
 function turnTo(b,yaw,dt,rate=6){const turn=rate*dt,d=angWrap(yaw-b.yaw);b.yaw+=Math.max(-turn,Math.min(turn,d))}
 // looking around (not aiming): eases in and out of a turn like a head does, instead of a fixed-speed swivel that stops dead
 function glance(b,yaw,dt,rate=4){const d=angWrap(yaw-b.yaw),cap=rate*1.5*dt;b.yaw+=Math.max(-cap,Math.min(cap,d*Math.min(1,dt*rate*1.4)))}
+// a short walk in any open direction
+function stepAway(b){for(let i=0;i<16;i++){const a=Math.random()*6.283,x=Math.cos(a),z=Math.sin(a);if(!isFree(b.pos.x+x*1.8,b.pos.z+z*1.8,layerOf(b)))continue;
+  const q=b.pos.clone();for(let k=0;k<6;k++){q.x+=x*.25;q.z+=z*.25;collide(q,.35,q.y,q.y+1.6,false)}if(Math.hypot(q.x-b.pos.x,q.z-b.pos.z)>1.2)return{x,z,t:.9}}return null}
 function botThink(b,dt){
  const eye=eyeOf(b,new THREE.Vector3());
  // vision every ~0.12s: field of view 110°, range limited by distance and target stance
@@ -148,6 +151,7 @@ function botThink(b,dt){
  for(const o of ALL){if(o===b||!o.alive||o.team!=b.team||Math.abs(o.pos.y-b.pos.y)>1)continue;const x=b.pos.x-o.pos.x,z=b.pos.z-o.pos.z,d=Math.hypot(x,z);
   if(dir&&!b.perch&&d<4&&d>.01){const k=(1-d/4)*.9,nx=dir.x+x/d*k,nz=dir.z+z/d*k,l=Math.hypot(nx,nz);if(l>.2&&isFree(b.pos.x+nx/l,b.pos.z+nz/l,layerOf(b)))dir={x:nx/l,z:nz/l}}
   if(d<.8){const k=d>.01?dt*1.5/d:0;b.pos.x+=x*k||(b.slot%2?1:-1)*dt;b.pos.z+=z*k}}
+ if(b.away){b.away.t-=dt;if(b.away.t<=0)b.away=null;else if(dir)dir={x:b.away.x,z:b.away.z}}
  // momentum: the way they move swings round over a fraction of a second instead of snapping (sharp reversals still go at once)
  if(dir&&!b.perch){const m=b.mdir;if(m&&m.x*dir.x+m.z*dir.z>-.3){const k=Math.min(1,dt*(b.target?12:7)),nx=m.x+(dir.x-m.x)*k,nz=m.z+(dir.z-m.z)*k,l=Math.hypot(nx,nz);
   if(l>.2&&isFree(b.pos.x+nx/l*.6,b.pos.z+nz/l*.6,layerOf(b)))dir={x:nx/l,z:nz/l}}b.mdir={x:dir.x,z:dir.z}}else b.mdir=null;
@@ -155,6 +159,9 @@ function botThink(b,dt){
  let mx=0,mz=0;if(dir){const sn=Math.sin(b.yaw),cs=Math.cos(b.yaw);mx=dir.x*cs-dir.z*sn;mz=dir.x*sn+dir.z*cs}
  const prog=moveBody(b,mx,mz,sprint&&mz<-.5,dt);
  if(dir&&prog<.25){if(b.perch&&b.stuck>1)b.perch=null;b.stuck+=dt;if(b.stuck>.4)jump(b);if(b.stuck>1.4){b.stuck=0;b.dest=null;b.cover=null}}else b.stuck=0;
+ // safety net: pushing on and getting nowhere (a sill, a corner of rubble) -> step off to open ground and plan again
+ if(dir&&!b.perch&&!b.climb){const a=b.anchor||(b.anchor={x:b.pos.x,z:b.pos.z,t:0});a.t+=dt;
+  if(Math.hypot(b.pos.x-a.x,b.pos.z-a.z)>1.5){a.x=b.pos.x;a.z=b.pos.z;a.t=0}else if(a.t>4){a.t=0;b.away=stepAway(b);lineState.delete(b);b.path=[];b.dest=null}}else b.anchor=null;
 }
 // one pose routine for the player and the bots, so everyone slides and rolls the same way
 function pose(b,dt){const k=Math.min(1,dt*8);b.crouch+=((b.stance=='crouch')-b.crouch)*k;b.prone+=((b.stance=='prone')-b.prone)*k;b.sup+=((b.supine&&b.stance=='prone'?1:0)-b.sup)*Math.min(1,dt*9);

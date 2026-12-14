@@ -7,7 +7,7 @@ const CLIMB_TIME=2.4,CLIMB_TOP=.55;
 function ladderStart(e,L,dir){e.climb={L,dir,t:0,x0:e.pos.x,z0:e.pos.z};e.stance='stand';e.supine=false;e.slideT=e.flipT=0;e.vy=0;e.moving=false;if(e.isPlayer)aiming=false;return true}
 function tryLadder(e,wx,wz){const l=Math.hypot(wx,wz);if(l<.2||!e.alive||e.stance=='prone'||e.slideT>0||e.flipT>0||e.fallT>0)return false;wx/=l;wz/=l;
  const lay=layerOf(e);if(!e.isPlayer){const w=(e.path||[]).slice(0,3).concat(e.tailNext||[]);if(!w.some(q=>q.L===1-lay))return false} // bots only use a ladder when their route does
- for(const L of ladders){if(!L.ok)continue;
+ for(const L of ladders){if(!L.ok||(!e.isPlayer&&e.ladT>0&&L===e.lastLad))continue; // no riding the same ladder straight back
   if(lay==1){if(e.pos.y<FL+.4&&Math.hypot(e.pos.x-L.bx,e.pos.z-L.bz)<.8&&-wx*L.nx-wz*L.nz>.4)return ladderStart(e,L,1)}
   else if(e.pos.y>-.3&&e.pos.y<.3&&Math.hypot(e.pos.x-L.tx,e.pos.z-L.tz)<.8&&wx*L.nx+wz*L.nz>.4)return ladderStart(e,L,-1)}
  return false}
@@ -20,7 +20,7 @@ function climbStep(e,dt){const c=e.climb;c.t+=dt;const s=Math.min(1,c.t/CLIMB_TI
  const f=Math.max(0,1-c.t/.25),L=c.L,a=c.dir>0?{x:L.bx,z:L.bz}:{x:L.tx,z:L.tz}; // blend in from wherever the climb started
  e.pos.set(climbTmp.x+(c.x0-a.x)*f*(c.dir>0?1:1),climbTmp.y,climbTmp.z+(c.z0-a.z)*f);e.vy=0;e.moving=false;e.bob=climbTmp.y*(Math.PI/.3);
  if(!e.isPlayer)e.yaw+=angWrap(Math.atan2(L.nx,L.nz)-e.yaw)*Math.min(1,dt*8); // face the wall
- if(s>=1){e.climb=null;e.stance='stand';e.vy=0;e.pos.y=c.dir>0?0:FL}
+ if(s>=1){e.lastLad=L;e.ladT=4;e.climb=null;e.stance='stand';e.vy=0;e.pos.y=c.dir>0?0:FL}
  return 1}
 function onGround(e){return e.vy==0&&e.pos.y<=groundAt(e.pos.x,e.pos.z,e.pos.y)+.01}
 const gunOf=e=>CFG.weapons[e.wpn];
@@ -39,6 +39,7 @@ function flipStep(e,dt){e.flipT=Math.max(0,e.flipT-dt);const k=e.flipT>0?flipAt(
 const woundSlow=e=>e.hp>=100?1:.5+.35*Math.max(0,e.hp)/100;
 function moveBody(e,mx,mz,sprint,dt){
  if(e.climb)return climbStep(e,dt);
+ e.ladT-=dt;
  if(e.fallT>0){mx=mz=0;e.fallT-=dt;e.eye=Math.max(CFG.eye.prone,e.eye-dt*(CFG.eye.stand-CFG.eye.prone)/FALL);if(e.fallT<=0){e.flipT=CFG.flipTime;e.flipFrom=e.bodyYaw}}
  if(e.flipT>0){mx=mz=0;flipStep(e,dt)}const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}
  let sp=(sprint&&e.stance=='stand'?CFG.speed.sprint:CFG.speed[e.stance])*woundSlow(e)*dt;const sn=Math.sin(e.yaw),cs=Math.cos(e.yaw);

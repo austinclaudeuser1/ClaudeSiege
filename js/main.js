@@ -37,8 +37,9 @@ function update(dt,t){
  const ads=Math.max(0,Math.min(1,zoom-1));$('cross').style.opacity=1-Math.min(1,ads*3);
  // camera + weapon
  const arch=Math.sin(Math.PI*flipAt(P)),fw=.22*(1-P.prone);let ho=P.prone*.7;
- const hy=P.pos.y+P.eye;gun.visible=!P.dead&&!P.climb;while(ho>.05&&!los(P.pos.x,hy,P.pos.z,P.pos.x-Math.sin(P.bodyYaw)*(ho+.2),hy,P.pos.z-Math.cos(P.bodyYaw)*(ho+.2)))ho-=.1;
+ const hy=P.pos.y+P.eye;gun.visible=!P.dead&&!P.climb;while(ho>.05&&(!los(P.pos.x,hy,P.pos.z,P.pos.x-Math.sin(P.bodyYaw)*(ho+.2),hy,P.pos.z-Math.cos(P.bodyYaw)*(ho+.2))||terrainH(P.pos.x-Math.sin(P.bodyYaw)*(ho+.2),P.pos.z-Math.cos(P.bodyYaw)*(ho+.2))>hy-.2))ho-=.1;
  cam.position.set(P.pos.x-Math.sin(P.bodyYaw)*ho-Math.sin(P.yaw)*fw,hy+arch*.35+Math.sin(P.bob)*.04,P.pos.z-Math.cos(P.bodyYaw)*ho-Math.cos(P.yaw)*fw);const mv=P.moving?1:0,sf=P.spr?1.8:1,stf=P.stance=='prone'?.35:P.stance=='crouch'?.65:1,sw=sway(P,t,ads);
+ if(!P.climb)cam.position.y=Math.max(cam.position.y,terrainH(cam.position.x,cam.position.z)+.16); // never let the view dip under the ground
  const jx=n=>P.j?P.j[n].x:0; // hits throw the view around
  const fq=P.fallT>0&&!P.dead?Math.sin(Math.PI*(1-P.fallT/FALL)):0; // falling also tilts the view
  cam.rotation.set(P.pitch+sw.pitch,P.yaw+sw.yaw,Math.sin(P.bob*.5)*.014*mv*sf*stf+sw.wy*.4+arch*.18+(jx('roll')+jx('neckZ')+jx('tipZ'))*.35+fq*.25,'YXZ');

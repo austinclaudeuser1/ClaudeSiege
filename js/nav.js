@@ -42,8 +42,10 @@ function findPath(ax,az,bx,bz,extra,ay,bL){gen++;const sc=cellOf(ax,az),gc=cellO
   if(cc===gc&&(bL===undefined||bL===L)){goal=c;break}
   const cx=cc%NX,cz=(cc/NX)|0,hh=hOf[L],fr=free[L];
   for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){if(!dx&&!dz)continue;const x=cx+dx,z=cz+dz;if(x<0||z<0||x>=NX||z>=NZ)continue;const nc=x+z*NX,n=nc+L*NN;
-   if(doneAt[n]===gen||(!fr[nc]&&nc!==gc)||Math.abs(hh[nc]-hh[cc])>.35)continue;
-   if(dx&&dz){const a=x+cz*NX,b=cx+z*NX;if(!fr[a]||!fr[b]||Math.abs(hh[a]-hh[cc])>.35||Math.abs(hh[b]-hh[cc])>.35)continue}
+   // someone already standing in a cell marked too tight may step out through its neighbours (only right by the start)
+   const out=!fr[cc]&&Math.abs(cx-sc%NX)<3&&Math.abs(cz-((sc/NX)|0))<3;
+   if(doneAt[n]===gen||(!fr[nc]&&nc!==gc&&!out)||Math.abs(hh[nc]-hh[cc])>.35)continue;
+   if(dx&&dz&&!out){const a=x+cz*NX,b=cx+z*NX;if(!fr[a]||!fr[b]||Math.abs(hh[a]-hh[cc])>.35||Math.abs(hh[b]-hh[cc])>.35)continue}
    relax(c,n,dx&&dz?1.414:1)}
   const lk=links.get(c);if(lk)for(const t of lk){const n=L==1?t:t+NN;if(doneAt[n]!==gen)relax(c,n,16)}}
  if(goal<0)return[{x:bx,z:bz,L:sL}];const path=[];for(let c=goal;c!==s;c=from[c]){const cc=c%NN;path.push({x:ccx(cc%NX),z:ccz((cc/NX)|0),L:(c/NN)|0})}

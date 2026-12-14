@@ -10,7 +10,7 @@ function jobIcon(g,job){g.fillStyle=g.strokeStyle='#fff';g.lineWidth=.22;
 // each soldier's live line: the same way round that the bot actually walks (routeTail, squad.js),
 // resampled to a fixed number of points that glide toward it every frame, so the line flows instead of jumping
 const NS=22,live=new Map();let planDt=0,planAcc=0;
-function resample(poly,n){const c=[0];let L=0;for(let i=1;i<poly.length;i++){L+=Math.hypot(poly[i].x-poly[i-1].x,poly[i].z-poly[i-1].z);c.push(L)}
+function resample(poly,n){if(poly.length<2)poly=[poly[0],poly[0]];const c=[0];let L=0;for(let i=1;i<poly.length;i++){L+=Math.hypot(poly[i].x-poly[i-1].x,poly[i].z-poly[i-1].z);c.push(L)}
  const out=[];let j=1;for(let k=0;k<n;k++){const d=L*k/(n-1);while(j<poly.length-1&&c[j]<d)j++;const a=poly[j-1],b=poly[j],t=Math.max(0,Math.min(1,(d-c[j-1])/((c[j]-c[j-1])||1)));out.push({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t})}return out}
 function liveLine(e,r){const pts=routeLine(r,e.team),end=pts[pts.length-1];
  if(!e.alive){live.delete(e);return pts} // waiting to respawn: the plain route
@@ -23,10 +23,11 @@ function planUpdate(dt){planAcc+=dt;if(tacView!='plan'||over||planAcc<1/30)retur
 function drawPlan(){const g=planCv.getContext?.('2d');if(!g)return;const css=planCv.clientWidth||160,size=Math.round(css*Math.min(devicePixelRatio||1,3));if(planCv.width!=size)planCv.width=planCv.height=size;
  const k=size/(HZ*2),X=x=>size/2-x*k,Y=z=>size/2-z*k,u=size/100;
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,size,size);
- g.fillStyle='#1c2128';g.fillRect(X(HX),0,2*HX*k,size);
- g.fillStyle='#343c46';for(const[x,w,a,b]of ROADS_X)g.fillRect(X(x+w/2),Y(b),w*k,(b-a)*k);for(const[z,w]of ROADS_Z)g.fillRect(X(HX),Y(z+w/2),2*HX*k,w*k);
+ g.save();g.beginPath();g.rect(X(HX),0,2*HX*k,size);g.clip();g.fillStyle='#1c2128';g.fillRect(X(HX),0,2*HX*k,size);
+ g.strokeStyle='#343c46';g.lineJoin=g.lineCap='round';for(const r of ROADS){g.lineWidth=r.w*k;g.beginPath();r.line.forEach(([x,z],i)=>i?g.lineTo(X(x),Y(z)):g.moveTo(X(x),Y(z)));g.stroke()}
  g.strokeStyle='#8a6a48';g.lineCap='butt';g.lineWidth=Math.max(1.5,TW*k);g.beginPath();for(const[x0,z0,x1,z1]of TR_ALL){g.moveTo(X(x0),Y(z0));g.lineTo(X(x1),Y(z1))}g.stroke();
- g.fillStyle='#5b6470';for(const[x0,x1,z0,z1]of lots.concat(lots2))g.fillRect(X(x1),Y(z1),(x1-x0)*k,(z1-z0)*k);
+ g.fillStyle='#5b6470';for(const[x0,x1,z0,z1]of lots.concat(lots2.filter(([a,b,c,d])=>(b-a)*(d-c)>30)))g.fillRect(X(x1),Y(z1),(x1-x0)*k,(z1-z0)*k);
+ g.restore();
  const mine=TAC[P.team];if(!mine||mine.regroup)return;
  // your route last so it sits on top
  const list=[...mine.route].sort((a,b)=>a[0].isPlayer-b[0].isPlayer);

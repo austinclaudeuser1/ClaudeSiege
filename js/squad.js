@@ -35,7 +35,8 @@ function routeTail(e,r){const pts=routeLine(r,e.team),now=performance.now()/1000
  const sd=(a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/l));return Math.hypot(a.x+dx*t-p.x,a.z+dz*t-p.z)};
  if(s.seg==null){let bd=1e9;for(let k=0;k<=last;k++){const d=sd(pts[k],pts[k+1]);if(d<bd){bd=d;s.seg=k}}}
  else{let bd=sd(pts[s.seg],pts[s.seg+1]);for(let k=s.seg+1;k<=Math.min(last,s.seg+3);k++){const d=sd(pts[k],pts[k+1]);if(d<bd-.5){bd=d;s.seg=k}}}
- let ni=s.seg+1;if(ni<pts.length-1&&Math.hypot(pts[ni].x-p.x,pts[ni].z-p.z)<3)ni++;
+ // reaching a point counts it as done, or a route that doubles back would have you pacing to and fro at the corner
+ if(s.seg<last&&Math.hypot(pts[s.seg+1].x-p.x,pts[s.seg+1].z-p.z)<3)s.seg++;const ni=s.seg+1;
  if(now>=s.t||s.ni!==ni||!s.tail.length){s.t=now+.8+Math.random()*.4;s.ni=ni;const w=pts[ni];
   s.tail=(w.L===undefined&&walkLine(p.x,p.z,w.x,w.z,layerOf(e))?[w]:findPath(p.x,p.z,w.x,w.z,costFor(e,false),e.pos.y,w.L)).concat(pts.slice(ni+1))}
  while(s.tail.length>1&&(Math.hypot(s.tail[0].x-p.x,s.tail[0].z-p.z)<.8||Math.hypot(s.tail[1].x-p.x,s.tail[1].z-p.z)<3.5&&(s.tail[1].L===undefined||s.tail[1].L===layerOf(e))&&walkLine(p.x,p.z,s.tail[1].x,s.tail[1].z,layerOf(e))))s.tail.shift();

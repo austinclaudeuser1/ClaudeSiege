@@ -43,7 +43,7 @@ const ADV=[
  [[[-18,-3],[-17,11]],[[17,2],[17,12]],[[-36,-30],[-40,0],[-40,16]],[[1,8],[2,20]],[[38,0],[38,30]]]];
 ADV.forEach((rs,i)=>rs.forEach((a,k)=>PLAYS[i].routes[k].adv=a));
 // the walkable yellow line: from the end of the white line on through the hops
-function advLine(route,team){const e=routeLine(route,team).at(-1),s=team=='us'?1:-1;return routeLine({job:route.job=='reticle'?'reticle':'wall',pts:[[e.x*s,e.z*s],...(team=='de'&&route.advDe||route.adv)]},team)}
+function advLine(route,team){const e=routeLine(route,team).at(-1),s=team=='us'?1:-1;return routeLine({job:route.job=='reticle'?'reticle':'wall',of:route.pts.join(';'),pts:[[e.x*s,e.z*s],...route.adv]},team)}
 // ---------- ranks ----------
 // #1 leads. The player is always US #1; the German #1 is one of their bots
 for(const team in TEAMS){const m=ALL.filter(e=>e.team==team).sort((a,b)=>b.isPlayer-a.isPlayer||(team==P.team?0:Math.random()-.5));m.forEach((e,i)=>e.rank=i+1)}
@@ -52,8 +52,17 @@ const nearestCover=(p,max)=>{let best=null,bd=max;for(const s of coverSpots){con
 function snapFree(p){if(isFree(p.x,p.z))return p;for(let r=.5;r<6;r+=.5)for(let a=0;a<16;a++){const x=p.x+Math.cos(a*.3927)*r,z=p.z+Math.sin(a*.3927)*r;if(isFree(x,z))return{x,z}}return p}
 // the walkable line for a route: around walls and cover, through doors, with the zigzags of the grid pulled straight
 const routeCache=new Map(),Lof=p=>p.L!==undefined?p.L:free[0][cellOf(p.x,p.z)]?0:1;
+// long range must end inside a building: the waypoint says roughly where, this picks the house and a window facing what the plan attacks.
+// taken = houses already claimed by another long-range route in the same plan
+function reticleSpot(x,z,aim,taken){let best=-1,bd=1e9;lots.forEach(([a,b,c,d],i)=>{const v=Math.hypot((a+b)/2-x,(c+d)/2-z)+(taken.has(i)?30:0);if(v<bd){bd=v;best=i}});taken.add(best);
+ const[a,b,c,d]=lots[best],dx=aim.x-(a+b)/2,dz=aim.z-(c+d)/2,l=Math.hypot(dx,dz)||1;let w=null,ws=-1e9;
+ for(const o of windowsOf(best,false)){const v=(o.nx*dx+o.nz*dz)/l;if(v>ws){ws=v;w=o}}return{x:w.x,z:w.z}}
+const reticleEnds=new Map();
+for(const team in TEAMS)for(const play of PLAYS){const s=team=='us'?1:-1,aim={x:play.aim[0]*s,z:play.aim[1]*s},first=new Set(),later=new Set();
+ for(const r of play.routes)if(r.job=='reticle'){const p=r.pts.at(-1),q=r.adv.at(-1);reticleEnds.set(team+r.pts.join(';'),[reticleSpot(p[0]*s,p[1]*s,aim,first),reticleSpot(q[0]*s,q[1]*s,aim,later)])}}
 function routeLine(route,team){const key=team+route.pts.join(';')+route.job;if(routeCache.has(key))return routeCache.get(key);
  const s=team=='us'?1:-1,w=route.pts.map(([x,z])=>snapFree({x:x*s,z:z*s})),n=w.length-1;
+ if(route.job=='reticle'){const e=reticleEnds.get(team+(route.of||route.pts.join(';')));if(e)w[n]=snapFree(e[route.of?1:0])}
  // wall and shield lines end right beside solid cover
  if(route.job=='wall'||route.job=='shield')w[n]=nearestCover(w[n],6)||w[n];
  const line=[w[0]];for(let i=0;i<n;i++){const from=line[line.length-1],path=[from,...findPath(from.x,from.z,w[i+1].x,w[i+1].z)];let a=0;

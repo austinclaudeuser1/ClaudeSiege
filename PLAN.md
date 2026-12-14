@@ -87,7 +87,7 @@ Hand-written plans, not randomly generated, so each route has a reason. Start wi
 | Hold the Line | Two shields, two long range, one attacker probing. |
 
 - Routes are lists of waypoints in `js/plays.js`, written from the US side.
-- The Germans use the same playbook turned 180 degrees. The town is close to symmetrical but not exact, so each waypoint snaps to walkable ground and long range spots are chosen per side.
+- The Germans use the same playbook turned 180 degrees. The town is not symmetrical, so each waypoint snaps to walkable ground and long range spots are chosen per side.
 - The German #1 keeps a plan until it is clearly failing (for example 4 deaths with no kills), then picks another. At most one change per 45s.
 
 ### Route rules
@@ -113,6 +113,10 @@ Every route is designed by hand for a reason. No random or auto-generated lines.
 - A script confirms every route is walkable from base to end, no segment cuts a wall, every reticle end is inside a building with line of sight to the objective, and every wall and shield end is next to cover.
 - Each plan is then looked at as a picture for readability.
 - Both sides are checked separately, since the town isn't perfectly symmetrical. Where turning a route 180 degrees breaks a rule, the German side gets its own waypoints.
+
+### The map
+- The two halves are laid out separately, so routes are intent only: waypoints snap to walkable ground and long range ends are moved into the nearest house with a window facing the objective (`reticleSpot` in `js/plays.js`).
+- Nothing may be drawn flat under the whole map below street level: it shows up as a false floor inside trenches and craters.
 
 ## 4. Code layout
 | File | Change |
@@ -161,4 +165,4 @@ Every plan has two stages. Stage 1 is the formation (white line ending in the jo
 
 **Build order.** (1) Leash and route-point skipping. (2) Yellow-line data and drawing, no behaviour yet. (3) Gun and wall leapfrog. (4) Reticle and shield gates, trios, fall back on partner death. (5) Simulation checks (how often a team reaches the enemy base area, deadlocks, covered hops vs uncovered) then tune.
 
-**Status:** steps 1 and 2 built (leash, route-point skipping, yellow-line data in `ADV` and `advLine` in `js/plays.js`, drawn under the white lines on the map). Four German posts have their own waypoints (`advDe`) because the town isn't symmetrical. Bots do not follow the yellow lines yet. Next: step 3, gun and wall leapfrog.
+**Status:** steps 1 and 2 built (leash, route-point skipping, yellow-line data in `ADV` and `advLine` in `js/plays.js`, drawn under the white lines on the map). Bots do not follow the yellow lines yet. Next: step 3, gun and wall leapfrog.
