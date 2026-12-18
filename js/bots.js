@@ -132,7 +132,7 @@ function botThink(b,dt){
   if(b.hurtT>0){ // under fire from someone unseen: break line of sight
    if(!b.cover&&b.threat){const s=findCover(b,b.threat,15);if(s){b.cover=s;setDest(b,s)}}
    dir=follow(b,dt);sprint=!!dir;if(!dir)stance='crouch'}
-  else{b.cover=null;checkOrder(b);const o=(b.cvr?coverStep(b,dt,eye):cmdStep(b,dt))||orderStep(b,dt);aimed=!!o.aimed;dir=o.dir;sprint=!!o.sprint;if(!dir)stance=o.stance;}
+  else{b.cover=null;checkOrder(b);const o=(b.cvr?coverStep(b,dt,eye):cmdStep(b,dt))||crateStep(b,dt,eye)||orderStep(b,dt);aimed=!!o.aimed;dir=o.dir;sprint=!!o.sprint;if(!dir)stance=o.stance;}
   // where to look: threats and noises first, then what the team has called out, otherwise sweep
   // mostly small glances, now and then a proper look to the side
   if(!sprint&&!aimed){b.watchT-=dt;if(b.watchT<=0){const big=Math.random()<.1+.15*b.wits;b.watchT=big?rand(.6,1.2):rand(1,2.4);b.watch=big?rand(-1.3,1.3):b.watch*.4+rand(-.35,.35)}
@@ -161,7 +161,7 @@ function botThink(b,dt){
  if(dir&&prog<.25){if(b.perch&&b.stuck>1)b.perch=null;b.stuck+=dt;if(b.stuck>.4)jump(b);if(b.stuck>1.4){b.stuck=0;b.dest=null;b.cover=null}}else b.stuck=0;
  // safety net: pushing on and getting nowhere (a sill, a corner of rubble) -> step off to open ground and plan again
  if(dir&&!b.perch&&!b.climb){const a=b.anchor||(b.anchor={x:b.pos.x,z:b.pos.z,t:0});a.t+=dt;
-  if(Math.hypot(b.pos.x-a.x,b.pos.z-a.z)>1.5){a.x=b.pos.x;a.z=b.pos.z;a.t=0}else if(a.t>4){a.t=0;b.away=stepAway(b);lineState.delete(b);b.path=[];b.dest=null}}else b.anchor=null;
+  if(Math.hypot(b.pos.x-a.x,b.pos.z-a.z)>1.5){a.x=b.pos.x;a.z=b.pos.z;a.t=0}else if(a.t>4){a.t=0;b.away=stepAway(b);b.path=[];b.dest=null}}else b.anchor=null;
 }
 // one pose routine for the player and the bots, so everyone slides and rolls the same way
 function pose(b,dt){const k=Math.min(1,dt*8);b.crouch+=((b.stance=='crouch')-b.crouch)*k;b.prone+=((b.stance=='prone')-b.prone)*k;b.sup+=((b.supine&&b.stance=='prone'?1:0)-b.sup)*Math.min(1,dt*9);
@@ -178,3 +178,12 @@ function climbPose(b){const ph=b.pos.y*(Math.PI*2/.6);b.climbed=true;
  b.arms.forEach((a,i)=>{const w=Math.sin(ph+i*Math.PI);a.sh.rotation.set(1.3+.45*w,i?-.22:.22,0);a.el.rotation.x=-.5-.35*w});
  b.legs.forEach((l,i)=>{const k=Math.max(0,Math.sin(ph+i*Math.PI+Math.PI/2));l.rotation.x=.95*k;b.knees[i].rotation.x=-1.1*k});
  b.up.rotation.x=-.12;b.aim.rotation.x=-.2}
+
+// attackers with a clear line to the crate shoot it in bursts, even from far off
+function crateStep(b,dt,eye){const C=CRATE;if(!C.alive||b.team!=ROUND.atk||b.role!='shoot'||b.cmd)return null;
+ const c=C.center,hd=Math.hypot(c.x-b.pos.x,c.z-b.pos.z);if(hd>75||hd<2.5)return null;
+ const k=(CRATE_L/2+.15)/hd,vis={x:c.x-(c.x-b.pos.x)*k,y:c.y,z:c.z-(c.z-b.pos.z)*k};if(!clear(eye,vis))return null;
+ b.dest=null;b.cs=(b.cs||0)+dt;const yaw=Math.atan2(-(c.x-b.pos.x),-(c.z-b.pos.z)),pitch=Math.atan2(c.y-eye.y,hd);turnTo(b,yaw,dt,8);b.pitch=pitch;dryCheck(b);
+ if(b.cs%1.6<.9&&Math.abs(angWrap(yaw-b.yaw))<.1&&b.cd<=0&&b.ammo>0&&b.reloading<=0&&b.swapT<=0&&b.flipT<=0&&!reeling(b)){
+  shoot(b,eye,new THREE.Vector3(-Math.sin(b.yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(b.yaw)*Math.cos(pitch)),.03+hd*.0012)}
+ return{dir:null,stance:'crouch',aimed:true}}

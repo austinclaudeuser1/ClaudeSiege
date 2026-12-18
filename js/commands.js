@@ -1,4 +1,4 @@
-// commands.js: Player commands (follow, cover fire, fall back, regroup), ranks/ranges/override, and how bots carry them out.
+// commands.js: Player commands (follow, cover fire, fall back), ranks/ranges/override, and how bots carry them out.
 // b.cmd = follow or fall back (lasts until ended). b.cvr = cover fire (4s), which sits on top of b.cmd.
 const RANGE={follow:18,cover:30,fall:30},COVER_TIME=4;
 const matesOf=by=>BOTS.filter(b=>b.team==by.team&&b!==by&&b.alive);
@@ -32,20 +32,12 @@ function command(type,by){if(!by.alive||over)return 0;
  for(const b of free){if(pinned(b,type,by)){tell(b,"Can't, pinned");continue}
   if(giveCmd(b,type,by,at)){tell(b,reply);n++;if(type=='follow')break}}
  return n}
-// whole team, any distance, #1 only: the plan ends and everyone works back to base until a new one is picked
-function regroup(by){if(by.rank!=1||!by.alive||over||TAC[by.team].regroup)return false;TAC[by.team].regroup=true;
- tell(by,'Regroup!');for(const b of matesOf(by)){b.cmd=b.cvr=null;if(b.order){b.order.help=null;b.order.base=null}b.dest=null;b.cover=null;b.wait=0}
- const m=matesOf(by)[0];if(m)tell(m,'Copy that');return true}
-// a new plan from #1 replaces any small orders
-function newPlan(by,i){setPlay(by.team,i);for(const b of matesOf(by)){b.cmd=b.cvr=null;b.dest=null}
- tell(by,'New plan: '+TAC[by.team].play.name);const m=matesOf(by)[0];if(m)tell(m,'Copy that')}
 // death ends your own orders, and anyone following you is released
 function cmdDeath(v){v.cmd=v.cvr=null;for(const b of BOTS)if(b.cmd?.type=='follow'&&b.cmd.by===v)release(b)}
 // the spot a soldier is pulling back to (fall back or regroup), if any
-function retreatSpot(b){if(b.cmd?.type=='fall')return b.cmd.to;if(b.cmd||!b.order)return null;
- if(!TAC[b.team].regroup){const o=b.order;// arrived but pulled too far from the post in a fight: work back toward it
-  if(o.done&&!o.help&&b.hurtT<=0&&Math.hypot(b.pos.x-o.end.x,b.pos.z-o.end.z)>(LEASH[o.job]||12)+8)return o.end;return null}
- return b.order.base||(b.order.base=baseSpot(b))}
+function retreatSpot(b){if(b.cmd?.type=='fall')return b.cmd.to;if(b.cmd||!b.order||b.order.atk||!CRATE.alive)return null;
+ // a defender dragged far from the crate in a fight works back toward it
+ return b.hurtT<=0&&crateDist(b)>28?nearestReach(b):null}
 // movement for follow / fall back / regroup when not shooting at anyone. null = no such order
 function cmdStep(b,dt){if(b.cmd?.type=='follow'){const m=b.cmd.by,d=b.pos.distanceTo(m.pos);
   if(d>(m.moving?3.5:6)){const f={x:-Math.sin(m.yaw),z:-Math.cos(m.yaw)},s=b.slot%2?1.8:-1.8,spot=openSpot(m.pos.x-f.x*3-f.z*s,m.pos.z-f.z*3+f.x*s);
@@ -62,11 +54,11 @@ function coverStep(b,dt,eye){const c=b.cvr,dx=c.at.x-b.pos.x,dz=c.at.z-b.pos.z,h
  return{dir:null,stance:'stand',aimed:true}}
 // a bot about to push asks teammates within 30m to put fire on the enemy. Nobody has to answer: the pusher goes after 1.5s
 let PUSH_COVER=true;
-function callCover(b,at){if(!PUSH_COVER)return 0;let n=0;for(const m of matesOf(b)){if(m.pos.distanceTo(b.pos)>RANGE.cover||m.cmd||m.cvr||m.perch||m.target||TAC[m.team].regroup||m.hurtT>0||pinned(m,'cover',b))continue;
+function callCover(b,at){if(!PUSH_COVER)return 0;let n=0;for(const m of matesOf(b)){if(m.pos.distanceTo(b.pos)>RANGE.cover||m.cmd||m.cvr||m.perch||m.target||m.hurtT>0||pinned(m,'cover',b))continue;
  if(giveCmd(m,'cover',b,at)){m.cvr.t=COVER_TIME+1.5;n++}}return n}
 // bots ordering each other: a badly hurt bot pulls back for 20s and the nearest free teammate within 18m follows it, then both rejoin the plan
 function botOrders(team){const q=SQ[team];for(const b of squadBots(team)){
  if(b.cmd?.until<q.age)release(b);
- if(b.hp<40&&b.hurtT>0&&!b.cmd&&!TAC[team].regroup&&q.age-(b.fbAt??-99)>40&&b.order&&giveCmd(b,'fall',b)){b.fbAt=q.age;b.cmd.until=q.age+20;say(b,'Falling back','fb',20);
+ if(b.hp<40&&b.hurtT>0&&!b.cmd&&q.age-(b.fbAt??-99)>40&&b.order&&giveCmd(b,'fall',b)){b.fbAt=q.age;b.cmd.until=q.age+20;say(b,'Falling back','fb',20);
   const m=matesOf(b).filter(o=>!o.cmd&&!o.cvr&&!o.target&&o.pos.distanceTo(b.pos)<=RANGE.follow).sort((x,y)=>x.pos.distanceTo(b.pos)-y.pos.distanceTo(b.pos))[0];
   if(m&&giveCmd(m,'follow',b)){m.cmd.until=q.age+20;say(m,'Following you','fol',20)}}}}

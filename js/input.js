@@ -1,6 +1,6 @@
 // input.js: Keyboard, mouse and touch controls, including crouch/prone button.
 // ---------- input ----------
-const K={};let fire=false,aiming=false,locked=false,crouchDown=0,crouchHeld=false;
+const K={};let touchAct=false,fire=false,aiming=false,locked=false,crouchDown=0,crouchHeld=false;
 function startSlide(){const sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);let mx=joy.dx,mz=joy.dy;if(K[KEYS.fwd])mz=-1;if(K[KEYS.back])mz=1;if(K[KEYS.left])mx=-1;if(K[KEYS.right])mx=1;
  let wx=mx*cs+mz*sn,wz=-mx*sn+mz*cs;const l=Math.hypot(wx,wz)||1;slide(P,wx/l,wz/l)}
 function stancePress(){if(!P.alive)return;
@@ -30,6 +30,6 @@ function tbtn(id,down,up,aim){const el=$(id);let tid=null,lx=0,ly=0;
  el.addEventListener('touchstart',e=>{if(editing){e.preventDefault();return}const t=e.changedTouches[0];tid=t.identifier;lx=t.clientX;ly=t.clientY;down();el.classList.add('on');e.preventDefault();e.stopPropagation()},{passive:false});
  el.addEventListener('touchmove',e=>{if(!aim)return;for(const t of e.changedTouches)if(t.identifier==tid){lookBy(t.clientX-lx,t.clientY-ly,.0055);lx=t.clientX;ly=t.clientY}e.preventDefault()},{passive:false});
  const u=()=>{el.classList.remove('on');up&&up()};el.addEventListener('touchend',u);el.addEventListener('touchcancel',u)}
-tbtn('bf',()=>fire=true,()=>fire=false,true);tbtn('br',()=>reload(P),null,true);tbtn('bc',stancePress,stanceRelease);tbtn('bj',jumpOrStand);
+tbtn('bf',()=>fire=true,()=>fire=false,true);tbtn('br',()=>reload(P),null,true);tbtn('bc',stancePress,stanceRelease);tbtn('bj',jumpOrStand);tbtn('bp',()=>touchAct=true,()=>touchAct=false);
 // tap the other weapon box to swap to it. AIM is tap on / tap off; you can drag from FIRE, AIM or RELOAD to keep looking around
 tbtn('ba',()=>aiming=!aiming,null,true);tbtn('w2',()=>swapWeapon(P));

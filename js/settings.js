@@ -3,7 +3,7 @@ let editing=false,picked='bf';
 const copyControls=o=>JSON.parse(JSON.stringify(o));
 let SET=copyControls(CONTROLS);
 try{const s=JSON.parse(localStorage.getItem('cg-controls'));if(s&&s.version==CONTROLS.version)SET={...SET,...s}}catch(e){}
-const BTN_NAME={bf:'Fire',br:'Reload',ba:'Aim',bj:'Jump',bc:'Crouch'};
+const BTN_NAME={bf:'Fire',br:'Reload',ba:'Aim',bj:'Jump',bc:'Crouch',bp:'Plant / disarm'};
 function saveControls(){try{localStorage.setItem('cg-controls',JSON.stringify(SET))}catch(e){}}
 function applyControls(){for(const id in SET.buttons){const{x,y,s}=SET.buttons[id],st=$(id).style;
  st.right=`calc(var(--r) + ${x-s/2}*var(--u))`;st.bottom=`calc(var(--bm) + ${y-s/2}*var(--u))`;st.width=st.height=`calc(${s}*var(--u))`;st.fontSize=`calc(${s*.19}*var(--u))`}}
@@ -34,8 +34,8 @@ $('copy').onclick=()=>{const text=`sens ${SET.sens}, ads ${SET.ads}, `+Object.en
  const box=$('copied');box.hidden=false;box.value=text;box.select();navigator.clipboard?.writeText(text).then(()=>$('copy').textContent='Copied!',()=>{});setTimeout(()=>$('copy').textContent='Copy numbers',1500)};
 applyControls();
 // ---------- computer key bindings (saved on this device) ----------
-const KEYDEF={fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',sprint:'ShiftLeft',jump:'Space',crouch:'KeyC',reload:'KeyR',swap:'KeyQ',follow:'Digit1',cover:'Digit2',fall:'Digit3',regroup:'Digit4',view:'Tab',next:'KeyF',help:'KeyH'};
-const KEYLABEL={fwd:'Move forward',back:'Move back',left:'Move left',right:'Move right',sprint:'Sprint (hold, moving forward)',jump:'Jump / stand up',crouch:'Crouch, again prone, again stand (Ctrl also works)',reload:'Reload',swap:'Swap weapon',follow:'Follow me (again to end)',cover:'Cover fire (again to cancel)',fall:'Fall back (again to cancel)',regroup:'Regroup',view:'Switch plan / chat',next:'Next plan (squad leader only)',help:'Show / hide this controls list'};
+const KEYDEF={fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',sprint:'ShiftLeft',jump:'Space',crouch:'KeyC',reload:'KeyR',swap:'KeyQ',follow:'Digit1',cover:'Digit2',fall:'Digit3',act:'KeyE',help:'KeyH'};
+const KEYLABEL={fwd:'Move forward',back:'Move back',left:'Move left',right:'Move right',sprint:'Sprint (hold, moving forward)',jump:'Jump / stand up',crouch:'Crouch, again prone, again stand (Ctrl also works)',reload:'Reload',swap:'Swap weapon',follow:'Follow me (again to end)',cover:'Cover fire (again to cancel)',fall:'Fall back (again to cancel)',act:'Plant / disarm the bomb (hold 5s next to the crate)',help:'Show / hide this controls list'};
 let KEYS={...KEYDEF};
 try{const s=JSON.parse(localStorage.getItem('cg-keys'));if(s)for(const a in KEYDEF)if(typeof s[a]=='string')KEYS[a]=s[a]}catch(e){}
 const saveKeys=()=>{try{localStorage.setItem('cg-keys',JSON.stringify(KEYS))}catch(e){}};
@@ -49,7 +49,7 @@ try{const s=JSON.parse(localStorage.getItem('cg-mouse'));if(s)for(const a in MOU
 const saveMouse=()=>{try{localStorage.setItem('cg-mouse',JSON.stringify(MOUSE))}catch(e){}};
 const mouseName=b=>['Left click','Middle click','Right click','Back button','Forward button'][b]||'Button '+(b+1);
 function keyHints(){const h=(id,a)=>{const s=document.querySelector('#'+id+' .k');if(s)s.textContent=' ('+keyName(KEYS[a])+')'};
- h('c1','follow');h('c2','cover');h('c3','fall');h('x1','follow');h('x2','cover');h('x3','fall');h('regroup','regroup');h('nextplay','next');if(typeof showTac=='function')showTac()}
+ h('c1','follow');h('c2','cover');h('c3','fall');h('x1','follow');h('x2','cover');h('x3','fall');}
 function buildKeys(){const t=$('keys');if(!t)return;
  const fixed=(k,v)=>`<tr><td>${k}</td><td>${v}</td></tr>`;
  t.innerHTML=fixed('Mouse','Aim')+fixed('Esc','Free the mouse')+Object.keys(MOUSEDEF).map(a=>`<tr><td><button class="kbtn${rebindM==a?' wait':''}" data-m="${a}">${rebindM==a?'click a button…':mouseName(MOUSE[a])}</button></td><td>${MOUSELABEL[a]}</td></tr>`).join('')+

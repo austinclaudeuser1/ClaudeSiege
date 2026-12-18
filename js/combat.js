@@ -77,7 +77,7 @@ function shoot(e,origin,dir,spread){e.cd=60/gunOf(e).rpm;e.ammo--;e.recoil=Math.
   if(v){const u=h.object.userData,info={part:u.hit,side:u.side,dir,power:e.wpn=='pistol'?.7:1};
    if(v.dead){shootCorpse(v,h.point,info);bleed(v,h,dir)}
    else damage(v,hitDamage(v,h,gunOf(e),dir),e,info)!==false&&bleed(v,h,dir)}
-  else puff(h.point,0xbbbbbb,5,.05)}
+  else{puff(h.point,h.object===CRATE.mesh?0x9a7a3a:0xbbbbbb,5,.05);if(h.object===CRATE.mesh)hitCrate(e)}}
  dryCheck(e)}
 // how much a bullet takes off, by where it landed and which way it was travelling
 function hitDamage(v,h,w,dir){const{hit,side}=h.object.userData;
@@ -93,19 +93,20 @@ function damage(v,n,from,h){if(!v.alive||v.invT>0||from.team==v.team)return fals
  else{$('vig').style.opacity=.9;setTimeout(()=>$('vig').style.opacity=Math.max(0,(60-P.hp)/80),160)}
  if(v.hp<=0){v.alive=false;v.deaths++;from.kills++;score[from.team]++;v.respawnT=1e9;squadDeath(v,from);die(v,h); // one life: no respawn until the next round
   if(v.isPlayer){fire=false;aiming=false;const d=v.dead;d.view={p:cam.position.clone(),q:cam.quaternion.clone()};v.specDelay=1.8} // death cam first, then spectate
-  if(!over&&!ALL.some(x=>x.team==v.team&&x.alive))endRound(from.team)}}
+  if(!over&&v.team==ROUND.atk&&!BOMB.planted&&!ALL.some(x=>x.team==v.team&&x.alive))endRound(defOf(),'Attackers wiped out')}}
 let over=false;
 const byKills=(a,b)=>b.kills-a.kills||a.deaths-b.deaths;
 const score={us:0,de:0},scoreLine=()=>`US ${score.us} — ${score.de} GERMAN`;
 const rw={us:0,de:0};let round=1;
 // a round ends when one team has no one left alive; first to CFG.roundsToWin round wins takes the match
-function endRound(w){over=true;rw[w]++;const done=rw[w]>=CFG.roundsToWin,b=$('banner');
- b.innerHTML=`<h2>ROUND ${round}: ${TEAMS[w].name.toUpperCase()} WIN${w==P.team?' ':'S'}</h2><p>US ${rw.us} — ${rw.de} GERMAN</p>`;b.hidden=false;
+function endRound(w,why=''){if(over)return;over=true;ROUND.live=false;rw[w]++;const done=rw[w]>=CFG.roundsToWin,b=$('banner');
+ b.innerHTML=`<h2>ROUND ${round}: ${TEAMS[w].name.toUpperCase()} WIN${w==P.team?'':'S'}</h2><p>${why}</p><p>US ${rw.us} — ${rw.de} GERMAN</p>`;b.hidden=false;
  setTimeout(()=>{b.hidden=true;if(done)endMatch(w);else{round++;startRound()}},4500)}
-function startRound(){over=false;fire=false;aiming=false;clearBlood();resetSquads();newMatchPlans();showTac();ALL.forEach(e=>e.alive=false);ALL.forEach(spawn);go()}
-function endMatch(w){over=true;P.alive=false;document.exitPointerLock?.();fire=false;
+function startRound(){over=false;fire=false;aiming=false;ROUND.n=round;clearBlood();resetSquads();setupRound();showTac();ALL.forEach(e=>e.alive=false);ALL.forEach(spawn);go();
+ const t=ROUND.atk==P.team?'ATTACK: destroy the enemy supply crate':'DEFEND: protect your supply crate';toast(`ROUND ${round}: ${t}`)}
+function endMatch(w){over=true;ROUND.live=false;P.alive=false;document.exitPointerLock?.();fire=false;
  const rows=Object.keys(TEAMS).map(t=>`<b>${TEAMS[t].name} ${score[t]}</b>: `+ALL.filter(e=>e.team==t).sort(byKills).map(e=>`${e.name} ${e.kills}/${e.deaths}`).join(', ')).join('<br>');
- menu(w==P.team?'US WINS':'GERMANS WIN',`Rounds: US ${rw.us} — ${rw.de} GERMAN<br>`+rows,'Play again',()=>{rw.us=rw.de=0;round=1;score.us=score.de=0;ALL.forEach(e=>{e.kills=e.deaths=0});startRound()})}
+ menu(w==P.team?'US WINS':'GERMANS WIN',`Rounds: US ${rw.us} — ${rw.de} GERMAN<br>`+rows,'Play again',()=>{rw.us=rw.de=0;round=1;ROUND.n=1;score.us=score.de=0;ALL.forEach(e=>{e.kills=e.deaths=0});startRound()})}
 function menu(h,p,b,cb){const m=$('msg');m.hidden=false;m.innerHTML=`<h1>${h}</h1><p>${p}</p><button id="go">${b}</button>`;$('go').onclick=cb}
 function go(){$('msg').hidden=true;$('vig').style.opacity=0;if(!touch)R.domElement.requestPointerLock?.()}
-$('go').onclick=()=>{ALL.forEach(spawn);go()};
+$('go').onclick=()=>startRound();

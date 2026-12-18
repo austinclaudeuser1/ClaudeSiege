@@ -11,9 +11,10 @@ const $=id=>document.getElementById(id);
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 // Default phone controls. x,y = button centre measured left of the right margin and up from the bottom margin, s = size.
 // Units are --u (about 1% of screen height). Bump "version" after changing these so saved custom layouts reset.
-const CONTROLS={version:2,sens:1.5,ads:1,buttons:{
+const CONTROLS={version:3,sens:1.5,ads:1,buttons:{
  bf:{x:45.5,y:46,s:30},   // fire
  br:{x:64,y:21,s:22},     // reload
  ba:{x:20,y:66,s:20},     // aim
  bj:{x:18,y:38.5,s:22},   // jump
- bc:{x:34,y:19.5,s:22}}}; // crouch
+ bc:{x:34,y:19.5,s:22},
+ bp:{x:66.5,y:67,s:22}}}; // plant / disarm: up and to the left of fire, only shown next to the crate // crouch

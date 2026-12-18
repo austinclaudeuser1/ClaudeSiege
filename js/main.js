@@ -54,6 +54,12 @@ function update(dt,t){
  gun.position.x+=(gx+Math.cos(V.bob*.5)*.012*bw-gun.position.x)*.3;gun.position.y+=(gy+Math.abs(Math.sin(V.bob*.5))*.012*bw-rl*.15-arch*.25-gun.position.y)*.3;gun.position.z+=(gz-gun.position.z)*.25;const lyd=Math.max(-.08,Math.min(.08,angW(V.yaw-lastYaw))),lpd=Math.max(-.08,Math.min(.08,V.pitch-lastPitch));lastYaw=V.yaw;lastPitch=V.pitch;glY+=(lyd*1.2-glY)*.2;glP+=(lpd*1.2-glP)*.2;
  gun.rotation.x=rl*.7-glP-arch*.6+(jx('shR')+jx('shL'))*.3;gun.rotation.y=glY+(jx('elR')-jx('elL'))*.3;gun.rotation.z=rl*.4+jx('twist')*.3;
  sunL.position.copy(P.pos).addScaledVector(SUN,80);sunL.target.position.copy(P.pos);
+ objStep(dt);
+ // plant / disarm: hold the button next to the crate for 5 seconds
+ {const kind=actKind(P),held=!!(K[KEYS.act]||touchAct)&&!editing;
+  $('bp').textContent=kind=='disarm'?'DISARM':'PLANT';$('bp').classList.toggle('show',!!kind);
+  if(kind&&held){P.actT=(P.actT||0)+dt;if(P.actT>=ACT_TIME){P.actT=0;doAct(P,kind)}}else P.actT=0;
+  const w=$('actw');w.hidden=!kind;if(kind){const v=kind=='plant'?'PLANT':'DISARM';$('actp').style.width=Math.min(100,P.actT/ACT_TIME*100)+'%';$('actt').textContent=P.actT>0?v+'ING '.replace('TING','TING')+(ACT_TIME-P.actT).toFixed(1)+'s':'HOLD '+(touch?'THE BUTTON':keyName(KEYS.act))+' TO '+v}}
  if(!over)squadUpdate(dt);
  // HUD
  updateHud();
@@ -66,7 +72,10 @@ let hudWpn='';
 function updateHud(){const V=spec&&spec.alive&&!P.alive?spec:P;
  const left=t=>ALL.filter(e=>e.team==t&&e.alive).length;
  $('lb').innerHTML=`<span class="us">US <b>${rw.us}</b> · ${left('us')} left</span><span class="de">GERMAN <b>${rw.de}</b> · ${left('de')} left</span><span class="me">You <b>${P.kills}</b> / ${P.deaths}</span>`;
- $('status').textContent=V!==P?`SPECTATING ${V.name.toUpperCase()} · ROUND ${round}/${CFG.rounds}`:`ROUND ${round} OF ${CFG.rounds} · FIRST TO ${CFG.roundsToWin} · ONE LIFE`;
+ const atkMe=ROUND.atk==P.team,ts=Math.max(0,Math.ceil(ROUND.time)),clock=(ts/60|0)+':'+String(ts%60).padStart(2,'0');
+ let st=(V!==P?`SPECTATING ${V.name.toUpperCase()} · `:'')+`R${round}/${CFG.rounds} · ${atkMe?'ATTACK':'DEFEND'} · ${clock}`;
+ if(CRATE.alive)st+=` · CRATE ${Math.ceil(CRATE.hp)}`+(BOMB.planted?` · BOMB ${Math.max(0,Math.ceil(BOMB_TIME-BOMB.t))}s`:'');
+ $('status').textContent=st;
  $('ammo').innerHTML=(V.reloading>0?'<b class="warn">RELOADING</b>':`<b${V.ammo?'':' class="warn"'}>${V.ammo}<i>/${gunOf(V).mag}</i></b>`)+`<small>${V.mags} MAG${V.mags==1?'':'S'} LEFT</small>`;
  if(hudWpn!=V.wpn){hudWpn=V.wpn;$('w1').innerHTML=ICON[V.wpn];$('w2').innerHTML=ICON[V.other.wpn]}}
 let last=performance.now();function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!editing)update(dt,now/1000);R.render(S,cam);requestAnimationFrame(loop)}
