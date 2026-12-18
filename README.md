@@ -1,6 +1,6 @@
 # CG Seige
 
-Original browser FPS (5v5 team deathmatch, US vs German; 1 player + 9 bots; base for a future nuclear-plans raid mode). Plain JavaScript + three.js r128 from a CDN. No build step: open `index.html`.
+Original browser FPS (5v5 one-life rounds (best of 5, first to 3), US vs German; 1 player + 9 bots; base for a future nuclear-plans raid mode). Plain JavaScript + three.js r128 from a CDN. No build step: open `index.html`.
 
 ## Working on this (for AI assistants — save tokens)
 Read only the file you need. Every file starts with a one-line comment saying what it holds. Planned work is in `PLAN.md`.
@@ -8,7 +8,7 @@ Read only the file you need. Every file starts with a one-line comment saying wh
 | File | What's in it |
 |---|---|
 | `index.html` | HUD markup, CSS, script load order |
-| `js/config.js` | `CFG` tunables (team size, kill goal, damage, fire rate, speeds, stance heights) |
+| `js/config.js` | `CFG` tunables (team size, rounds, damage, fire rate, speeds, stance heights) |
 | `js/scene.js` | renderer, sky shader, lights, textures, materials |
 | `js/map.js` | 120x168 m war-torn town: roads, trench network (fire steps, ladders, plank bridges), shell holes, ruined buildings + collision (`collide`, `groundAt`, terrain heightfield) |
 | `js/nav.js` | bot pathfinding grid, cover spots, line-of-sight test |

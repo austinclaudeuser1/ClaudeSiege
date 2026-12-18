@@ -50,6 +50,10 @@ canvas{display:block}
 #jb{width:110px;height:110px;margin:-55px 0 0 -55px;border:2px solid #fff6;background:#0003}
 #jk{width:48px;height:48px;margin:-24px 0 0 -24px;background:#ffffff88;border:2px solid #fffa}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(transparent 50%,#c00a);opacity:0;transition:opacity .3s}
+#haze{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#2f6bff22 30%,#1a46e0aa 75%,#0a22b8e6 100%)}
+#haze[hidden],#banner[hidden]{display:none}
+#banner{position:fixed;left:0;right:0;top:30%;text-align:center;pointer-events:none;text-shadow:0 2px 8px #000}
+#banner h2{margin:0;font-size:min(9vw,52px);letter-spacing:5px;color:var(--accent)}#banner p{margin:6px 0 0;font-size:min(4vw,22px);font-weight:700}
 #msg{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:linear-gradient(#0e1116cc,#0e1116f0);padding:20px max(16px,env(safe-area-inset-right,0px)) 20px max(16px,env(safe-area-inset-left,0px))}
 #msg[hidden]{display:none}
 #msg h1{margin:0;font-size:44px;letter-spacing:6px;color:var(--accent)}
@@ -91,7 +95,7 @@ canvas{display:block}
 <div id="cmds"><button id="c1">FOLLOW<span class="k"> (1)</span></button><button id="c2">COVER FIRE<span class="k"> (2)</span></button><button id="c3">FALL BACK<span class="k"> (3)</span></button><button id="x1">END<span class="k"> (1)</span></button><button id="x2">CANCEL<span class="k"> (2)</span></button><button id="x3">CANCEL<span class="k"> (3)</span></button></div></div><button id="swapview" aria-label="Switch plan and chat"></button>
 <div class="hud" id="ammo"></div><div class="w" id="w2"></div><div class="w" id="w1"></div>
 <div id="hpw"><div id="hpb"></div><div id="hpt"></div></div>
-<div id="cross"><i></i><i></i><i></i><i></i></div><div id="jb"></div><div id="jk"></div><div id="vig"></div>
+<div id="cross"><i></i><i></i><i></i><i></i></div><div id="jb"></div><div id="jk"></div><div id="vig"></div><div id="haze" hidden></div><div id="banner" hidden></div>
 <div class="b" id="bf">FIRE</div><div class="b" id="br">RELOAD</div><div class="b" id="bc">CROUCH</div><div class="b" id="bj">JUMP</div><div class="b" id="ba">AIM</div>
 <div id="unit"></div><button id="gear" aria-label="Controls settings">⚙</button><button id="ctlbtn">CONTROLS</button>
 <div id="ctl" hidden><div id="ctlbox"><b>CONTROLS</b><table id="ctlrows"></table><p id="ctlnote"></p><div><button id="ctlsettings">⚙ Settings</button><button id="ctlclose">Close</button></div></div></div>
@@ -103,25 +107,25 @@ canvas{display:block}
 <div><button id="reset" class="tch">Reset</button><button id="copy" class="tch">Copy numbers</button><button id="done">Done</button></div>
 <textarea id="copied" rows="3" readonly hidden></textarea></div>
 <div id="msg"><h1>CG SEIGE</h1>
-<p>5v5 team deathmatch in a shelled city cut by trench lines. You fight with the US squad against the Germans; your teammates call their plans on the radio. First team to 50 kills wins. Crouch or go prone to climb through windows. Walk into a trench ladder to climb it, and cross trenches on the plank bridges. Fire steps in the trench wall let you shoot over the edge.</p>
+<p>5v5 team deathmatch in a shelled city cut by trench lines. You fight with the US squad against the Germans; your teammates call their plans on the radio. You get one life per round: if you die you spectate a teammate. Win a round by killing all 5 enemies; first team to win 3 of 5 rounds wins. Crouch or go prone to climb through windows. Walk into a trench ladder to climb it, and cross trenches on the plank bridges. Fire steps in the trench wall let you shoot over the edge.</p>
 <p>Desktop: WASD move, Shift sprint, Space jump, mouse aim, click fire, hold right-click to aim, R reload, Q swap weapon, Tab switch plan/chat, F next plan, 1 follow, 2 cover fire, 3 fall back, 4 regroup. Press C to crouch, again to go prone, again to stand.<br>Phone: left thumb moves, right thumb looks.</p>
 <button id="go">Deploy</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/config.js?v=4"></script>
-<script src="js/scene.js?v=4"></script>
-<script src="js/map.js?v=4"></script>
-<script src="js/nav.js?v=4"></script>
-<script src="js/entities.js?v=4"></script>
-<script src="js/ragdoll.js?v=4"></script>
-<script src="js/settings.js?v=4"></script>
-<script src="js/input.js?v=4"></script>
-<script src="js/blood.js?v=4"></script>
-<script src="js/combat.js?v=4"></script>
-<script src="js/bots.js?v=4"></script>
-<script src="js/squad.js?v=4"></script>
-<script src="js/plays.js?v=4"></script>
-<script src="js/commands.js?v=4"></script>
-<script src="js/tactics-ui.js?v=4"></script>
-<script src="js/main.js?v=4"></script>
+<script src="js/config.js?v=5"></script>
+<script src="js/scene.js?v=5"></script>
+<script src="js/map.js?v=5"></script>
+<script src="js/nav.js?v=5"></script>
+<script src="js/entities.js?v=5"></script>
+<script src="js/ragdoll.js?v=5"></script>
+<script src="js/settings.js?v=5"></script>
+<script src="js/input.js?v=5"></script>
+<script src="js/blood.js?v=5"></script>
+<script src="js/combat.js?v=5"></script>
+<script src="js/bots.js?v=5"></script>
+<script src="js/squad.js?v=5"></script>
+<script src="js/plays.js?v=5"></script>
+<script src="js/commands.js?v=5"></script>
+<script src="js/tactics-ui.js?v=5"></script>
+<script src="js/main.js?v=5"></script>
 </body>
 </html>
