@@ -5,12 +5,17 @@ const skin=new THREE.MeshLambertMaterial({color:0xc69c7a});
 // the two squads. US: olive drab, tan webbing, round helmet. German: field grey, black leather, flared helmet with a rim
 const TEAMS={us:{name:'US',uni:0x6b6a3a,vest:0xb39a66,helm:0x44502c,boot:0x6e4a2c,band:0x2f7bd7,names:['Miller','Reyes','Doyle','Kowalski','Carter']},
  de:{name:'GERMAN',uni:0x5d6b70,vest:0x1d1f1e,helm:0x30363a,boot:0x121212,band:0xd7262f,names:['Weber','Fischer','Braun','Vogel','Koch']}};
+// M-4 carbine models (models/*.glb): 'full' is the detailed one (your gun, and any teammate you spectate), 'simple' is for bots. The box rifle shows until the file loads (or if it can't)
+const M4={full:{url:'models/m4.glb',obj:null,wait:[]},simple:{url:'models/m4_simple.glb',obj:null,wait:[]}};
+if(THREE.GLTFLoader)for(const kind in M4){const k=M4[kind];new THREE.GLTFLoader().load(k.url,gl=>{gl.scene.traverse(o=>{if(o.isMesh)o.material=new THREE.MeshLambertMaterial({map:o.material.map})});k.obj=gl.scene;k.wait.splice(0).forEach(f=>f())},undefined,err=>console.warn('gun model failed',kind,err))}
+function useM4(g,kind){const k=M4[kind],put=()=>{const m=k.obj.clone(true);m.scale.setScalar(1.1);m.position.set(0,-.242,-.3);m.traverse(o=>{if(o.isMesh)o.castShadow=kind=='simple'});
+ g.userData.long.children.forEach(c=>c.visible=false);g.userData.long.add(m);g.userData.stock=new THREE.Object3D()};k.obj?put():k.wait.push(put)}
 // one holder carries both weapon models; setGun shows the equipped one
-function rifle(){const g=new THREE.Group(),long=new THREE.Group(),short=new THREE.Group();g.add(long,short);short.visible=false;g.userData.long=long;g.userData.short=short;
+function rifle(kind='simple'){const g=new THREE.Group(),long=new THREE.Group(),short=new THREE.Group();g.add(long,short);short.visible=false;g.userData.long=long;g.userData.short=short;
  [[.05,.065,.26,0,.012,-.17,gm],[.044,.13,.065,0,-.08,-.07,gm2],[.006,.02,.01,-.012,.054,-.06,gm],[.006,.02,.01,.012,.054,-.06,gm],[.008,.022,.01,0,.054,-.28,gm]].forEach(([w,h,d,x,y,z,m])=>{const p=new THREE.Mesh(box(w,h,d),m);p.position.set(x,y,z);p.castShadow=true;short.add(p)});
  [[.07,.09,.5,0,0,-.25,gm],[.05,.15,.07,0,-.1,-.12,gm],[.06,.11,.18,0,-.02,.08,gm2],[.03,.03,.28,0,.01,-.62,gm],[.05,.13,.06,0,-.11,-.32,gm],[.05,.012,.1,0,.052,-.06,gm],[.006,.026,.01,-.014,.064,-.06,gm],[.006,.026,.01,.014,.064,-.06,gm],[.01,.03,.012,0,.06,-.7,gm],[.03,.012,.02,0,.045,-.7,gm]]
  .forEach(([w,h,d,x,y,z,m])=>{const p=new THREE.Mesh(box(w,h,d),m);p.position.set(x,y,z);p.castShadow=true;long.add(p);if(m===gm2)g.userData.stock=p});const mz=new THREE.Object3D();mz.position.z=-.78;g.add(mz);g.userData.muzzle=mz;
- const f=new THREE.Mesh(new THREE.ConeGeometry(.06,.22,6),new THREE.MeshBasicMaterial({color:0xffd36b,fog:false}));f.rotation.x=Math.PI/2;f.position.z=-.88;f.visible=false;g.add(f);g.userData.flash=f;return g}
+ const f=new THREE.Mesh(new THREE.ConeGeometry(.06,.22,6),new THREE.MeshBasicMaterial({color:0xffd36b,fog:false}));f.rotation.x=Math.PI/2;f.position.z=-.88;f.visible=false;g.add(f);g.userData.flash=f;useM4(g,kind);return g}
 function setGun(g,w){const p=w=='pistol';g.userData.long.visible=!p;g.userData.short.visible=p;g.userData.muzzle.position.z=p?-.31:-.78;g.userData.flash.position.z=p?-.41:-.88}
 function makeSoldier(ent){
  const T_=TEAMS[ent.team],mat=c=>new THREE.MeshLambertMaterial({color:c}),uni=mat(T_.uni),band=mat(T_.band),helm=mat(T_.helm),vest=mat(T_.vest),boot=mat(T_.boot);
@@ -28,7 +33,7 @@ function makeSoldier(ent){
   el.position.z=-len/2;sh.add(el);mk(.13,.13,len/2,uni,0,0,-len/4,sh,'a',s);mk(.13,.13,len/2,uni,0,0,-len/4,el,'a',s);return{sh,el,rx,ry}};
  const arms=[arm(-.1,-.1,-.27,.5,.15,.55,'L'),arm(.24,-.12,-.16,.42,.25,-.35,'R')];
  const bd=mk(.15,.06,.15,band,.27,-.05,-.04,aim);aim.updateMatrixWorld(true);arms[1].sh.attach(bd);
- const gun=rifle();gun.position.set(.11,-.12,-.2);aim.add(gun);
+ const gun=rifle(ent.isPlayer?'full':'simple');gun.position.set(.11,-.12,-.2);aim.add(gun);
  Object.assign(ent,{g,rig,legs,knees,up,aim,neck,arms,gun})}
 // ---------- entities ----------
 const ALL=[];
@@ -42,7 +47,7 @@ makeSoldier(P);P.aim.visible=false;
 for(const team in TEAMS)for(let i=team==P.team?1:0;i<CFG.teamSize;i++){const b=newEnt(TEAMS[team].names[i],false,team);b.slot=i;makeSoldier(b)}
 const BOTS=ALL.filter(e=>!e.isPlayer);
 // ---------- player weapon ----------
-const gun=rifle();const GUNPOS=new THREE.Vector3(.2,-.19,-.32);const ADSPOS=new THREE.Vector3(0,-.075,-.2);gun.position.copy(GUNPOS);cam.add(gun);gun.traverse(o=>o.castShadow=false);
+const gun=rifle('full');const GUNPOS=new THREE.Vector3(.2,-.19,-.32);const ADSPOS=new THREE.Vector3(0,-.09,-.27);gun.position.copy(GUNPOS);cam.add(gun);gun.traverse(o=>o.castShadow=false);
 const flashL=new THREE.PointLight(0xffb34d,0,6);gun.add(flashL);flashL.position.z=-.85;
 // ---------- effects ----------
 const fx=[];
