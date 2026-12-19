@@ -5,7 +5,8 @@ const CFG={mapX:120,mapZ:168,teamSize:5,rounds:5,roundsToWin:3,swapTime:.5,hitGr
   pistol:{name:'P9 pistol',mag:12,spare:4,reload:1.4,rpm:360,body:75,head:100,auto:false}},
  // limb hits, same for both guns. armSide = shot from the side. shin = below the knee (knee and thigh count as a chest hit)
  limb:{arm:51,armSide:75,shin:51},
- speed:{stand:6.2,crouch:3.1,prone:1.3,sprint:9.6},eye:{stand:1.65,crouch:1.05,prone:.5},slideTime:.85,slideSpeed:11,flipTime:.8,rollEarly:.35,wobble:3,adsWobble:1.7};
+ speed:{stand:6.2,crouch:3.1,prone:1.3,sprint:9.6},eye:{stand:1.65,crouch:1.05,prone:.5},slideTime:.85,slideSpeed:11,flipTime:.8,rollEarly:.35,wobble:3,adsWobble:1.7,
+ recoil:{pitch:.0065,yaw:.0013,spread:.0006}}; // per shot: vertical climb, horizontal kick (random left/right), spread added per shot of the burst. Same for player and bots
 const touch=matchMedia('(pointer:coarse)').matches;if(touch)document.body.classList.add('touch');else document.body.classList.add('kb');
 const $=id=>document.getElementById(id);
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;

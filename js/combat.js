@@ -59,6 +59,8 @@ const eyeOf=(e,v=new THREE.Vector3())=>v.set(e.pos.x,e.pos.y+e.eye,e.pos.z);
 const chestOf=(e,v=new THREE.Vector3())=>v.set(e.pos.x,e.pos.y+(e.stance=='prone'?.25:e.eye*.72),e.pos.z);
 // nothing solid (walls, cover or ground) between two points; the last 30cm are ignored so a target against a wall can still be seen
 function clear(a,b){const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,l=Math.hypot(dx,dy,dz)||1,k=Math.max(0,l-.3)/l;return los(a.x,a.y,a.z,a.x+dx*k,a.y+dy*k,a.z+dz*k)}
+// muzzle climb per shot, shared by the player and the bots so they recoil the same. Tune CFG.recoil in config.js
+function applyRecoil(e){e.pitch+=CFG.recoil.pitch;e.yaw+=(Math.random()-.5)*CFG.recoil.yaw;e.kick=Math.min(1,(e.kick||0)+.25)}
 function shoot(e,origin,dir,spread){e.cd=60/gunOf(e).rpm;e.ammo--;e.recoil=Math.min(e.recoil+1,8);
  dir=dir.clone();dir.x+=(Math.random()-.5)*spread;dir.y+=(Math.random()-.5)*spread;dir.z+=(Math.random()-.5)*spread;dir.normalize();
  ray.set(origin,dir);const hits=ray.intersectObjects([...solids,...hitList],false);let h=null;// bullets pass through yourself and living teammates

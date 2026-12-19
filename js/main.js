@@ -24,7 +24,7 @@ function update(dt,t){
   if(!fire)P.trigger=false;
   if(fire)dryCheck(P);
   if(fire&&(gunOf(P).auto||!P.trigger)&&P.flipT<=0&&!reeling(P)&&P.swapT<=0&&P.cd<=0&&P.reloading<=0&&P.ammo>0){P.trigger=true;const o=cam.getWorldPosition(new THREE.Vector3()),d=new THREE.Vector3();cam.getWorldDirection(d);d.add(new THREE.Vector3(-gunWob.y,gunWob.x,0).multiplyScalar(gunWob.a).applyQuaternion(cam.quaternion)).normalize();
-   shoot(P,o,d,((P.stance=='prone'?.004:P.stance=='crouch'?.008:.014)+(P.moving?.012:0))*(zoom>1.5?1:3.5)+P.recoil*.0006);P.pitch+=.005;P.yaw+=(Math.random()-.5)*.0026;gun.position.z=gun.position.z+.025;P.kick=Math.min(1,(P.kick||0)+.25);flashL.intensity=2.5;setTimeout(()=>flashL.intensity=0,45)}}
+   shoot(P,o,d,((P.stance=='prone'?.004:P.stance=='crouch'?.008:.014)+(P.moving?.012:0))*(zoom>1.5?1:3.5)+P.recoil*CFG.recoil.spread);applyRecoil(P);gun.position.z=gun.position.z+.025;flashL.intensity=2.5;setTimeout(()=>flashL.intensity=0,45)}}
  // everyone: timers, regen, respawn
  for(const e of ALL){e.invT-=dt;e.cd-=dt;e.swapT-=dt;e.recoil=Math.max(0,e.recoil-dt*12);if(e.kick)e.kick=e.kick<.003?0:e.kick*Math.exp(-dt*3.5);if(e.reloading>0){e.reloading-=dt;if(e.reloading<=0){e.ammo=gunOf(e).mag;e.mags--}}
   if(e.alive)bodyStep(e,dt)}
