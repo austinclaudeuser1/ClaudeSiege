@@ -5,17 +5,18 @@ const skin=new THREE.MeshLambertMaterial({color:0xc69c7a});
 // the two squads. US: olive drab, tan webbing, round helmet. German: field grey, black leather, flared helmet with a rim
 const TEAMS={us:{name:'US',uni:0x6b6a3a,vest:0xb39a66,helm:0x44502c,boot:0x6e4a2c,band:0x2f7bd7,names:['Miller','Reyes','Doyle','Kowalski','Carter']},
  de:{name:'GERMAN',uni:0x5d6b70,vest:0x1d1f1e,helm:0x30363a,boot:0x121212,band:0xd7262f,names:['Weber','Fischer','Braun','Vogel','Koch']}};
-// M-4 carbine models (models/*.glb): 'full' is the detailed one (your gun, and any teammate you spectate), 'simple' is for bots. The box rifle shows until the file loads (or if it can't)
-const M4={full:{url:'models/m4.glb',obj:null,wait:[]},simple:{url:'models/m4_simple.glb',obj:null,wait:[]}};
-if(THREE.GLTFLoader)for(const kind in M4){const k=M4[kind];new THREE.GLTFLoader().load(k.url,gl=>{gl.scene.traverse(o=>{if(o.isMesh)o.material=new THREE.MeshLambertMaterial({map:o.material.map})});k.obj=gl.scene;k.wait.splice(0).forEach(f=>f())},undefined,err=>console.warn('gun model failed',kind,err))}
-function useM4(g,kind){const k=M4[kind],put=()=>{const m=k.obj.clone(true);m.scale.setScalar(1.1);m.position.set(0,-.242,-.3);m.traverse(o=>{if(o.isMesh)o.castShadow=kind=='simple'});
+// AK-74 models (models/*.glb): 'full' is the detailed one (your gun, and any teammate you spectate), 'simple' is for bots. The box rifle shows until the file loads (or if it can't)
+// the AK files point +Z (muzzle) so the model is turned 180 degrees; that puts its muzzle exactly where the game expects it (-Z)
+const AK={full:{url:'models/ak74.glb',obj:null,wait:[]},simple:{url:'models/ak74_simple.glb',obj:null,wait:[]}};
+if(THREE.GLTFLoader)for(const kind in AK){const k=AK[kind];new THREE.GLTFLoader().load(k.url,gl=>{gl.scene.traverse(o=>{if(o.isMesh)o.material=new THREE.MeshLambertMaterial({map:o.material.map,side:o.material.side})});k.obj=gl.scene;k.wait.splice(0).forEach(f=>f())},undefined,err=>console.warn('gun model failed',kind,err))}
+function useAK(g,kind){const k=AK[kind],put=()=>{const m=k.obj.clone(true);m.scale.setScalar(1.1);m.rotation.y=Math.PI;m.position.set(0,-.242,-.3);m.traverse(o=>{if(o.isMesh)o.castShadow=kind=='simple'});
  g.userData.long.children.forEach(c=>c.visible=false);g.userData.long.add(m);g.userData.stock=new THREE.Object3D()};k.obj?put():k.wait.push(put)}
 // one holder carries both weapon models; setGun shows the equipped one
 function rifle(kind='simple'){const g=new THREE.Group(),long=new THREE.Group(),short=new THREE.Group();g.add(long,short);short.visible=false;g.userData.long=long;g.userData.short=short;
  [[.05,.065,.26,0,.012,-.17,gm],[.044,.13,.065,0,-.08,-.07,gm2],[.006,.02,.01,-.012,.054,-.06,gm],[.006,.02,.01,.012,.054,-.06,gm],[.008,.022,.01,0,.054,-.28,gm]].forEach(([w,h,d,x,y,z,m])=>{const p=new THREE.Mesh(box(w,h,d),m);p.position.set(x,y,z);p.castShadow=true;short.add(p)});
  [[.07,.09,.5,0,0,-.25,gm],[.05,.15,.07,0,-.1,-.12,gm],[.06,.11,.18,0,-.02,.08,gm2],[.03,.03,.28,0,.01,-.62,gm],[.05,.13,.06,0,-.11,-.32,gm],[.05,.012,.1,0,.052,-.06,gm],[.006,.026,.01,-.014,.064,-.06,gm],[.006,.026,.01,.014,.064,-.06,gm],[.01,.03,.012,0,.06,-.7,gm],[.03,.012,.02,0,.045,-.7,gm]]
  .forEach(([w,h,d,x,y,z,m])=>{const p=new THREE.Mesh(box(w,h,d),m);p.position.set(x,y,z);p.castShadow=true;long.add(p);if(m===gm2)g.userData.stock=p});const mz=new THREE.Object3D();mz.position.z=-.78;g.add(mz);g.userData.muzzle=mz;
- const f=new THREE.Mesh(new THREE.ConeGeometry(.06,.22,6),new THREE.MeshBasicMaterial({color:0xffd36b,fog:false}));f.rotation.x=Math.PI/2;f.position.z=-.88;f.visible=false;g.add(f);g.userData.flash=f;useM4(g,kind);return g}
+ const f=new THREE.Mesh(new THREE.ConeGeometry(.06,.22,6),new THREE.MeshBasicMaterial({color:0xffd36b,fog:false}));f.rotation.x=Math.PI/2;f.position.z=-.88;f.visible=false;g.add(f);g.userData.flash=f;useAK(g,kind);return g}
 function setGun(g,w){const p=w=='pistol';g.userData.long.visible=!p;g.userData.short.visible=p;g.userData.muzzle.position.z=p?-.31:-.78;g.userData.flash.position.z=p?-.41:-.88}
 function makeSoldier(ent){
  const T_=TEAMS[ent.team],mat=c=>new THREE.MeshLambertMaterial({color:c}),uni=mat(T_.uni),band=mat(T_.band),helm=mat(T_.helm),vest=mat(T_.vest),boot=mat(T_.boot);
