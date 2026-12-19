@@ -53,4 +53,5 @@ function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTime
 function setupRound(){ROUND.atk=ROUND.n==1?(ROUND.first=Math.random()<.5?'us':'de'):(ROUND.n%2?ROUND.first:(ROUND.first=='us'?'de':'us'));ROUND.time=ROUND_TIME;ROUND.age=0;placeCrate();ROUND.live=true}
 function objStep(dt){if(!ROUND.live||over)return;ROUND.age+=dt;ROUND.time-=dt;
  if(BOMB.planted){BOMB.t+=dt;CRATE.led.visible=Math.floor(BOMB.t*(BOMB.t>22?6:2))%2==0;if(BOMB.t>=BOMB_TIME){destroyCrate('The bomb went off')}}
- if(ROUND.time<=0)endRound(defOf(),'Time ran out')}
+ for(const t of['us','de'])if(!over&&!ALL.some(x=>x.team==t&&x.alive)){if(t==ROUND.atk)endRound(defOf(),'Attackers wiped out');else endRound(ROUND.atk,'Defenders wiped out')} // safety net: any team with no one left loses the round
+ if(!over&&ROUND.time<=0)endRound(defOf(),'Time ran out')}

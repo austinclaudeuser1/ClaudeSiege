@@ -60,15 +60,15 @@ const chestOf=(e,v=new THREE.Vector3())=>v.set(e.pos.x,e.pos.y+(e.stance=='prone
 // nothing solid (walls, cover or ground) between two points; the last 30cm are ignored so a target against a wall can still be seen
 function clear(a,b){const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,l=Math.hypot(dx,dy,dz)||1,k=Math.max(0,l-.3)/l;return los(a.x,a.y,a.z,a.x+dx*k,a.y+dy*k,a.z+dz*k)}
 // muzzle climb per shot, shared by the player and the bots (m = recoil control: bots pass 1/skill, so weak bots climb more) Tune CFG.recoil in config.js
-function applyRecoil(e,m=1){e.pitch+=CFG.recoil.pitch*m;e.yaw+=(Math.random()-.5)*CFG.recoil.yaw*m;e.kick=Math.min(1,(e.kick||0)+.25)}
-function shoot(e,origin,dir,spread){e.cd=60/gunOf(e).rpm;e.ammo--;e.recoil=Math.min(e.recoil+1,8);
+function applyRecoil(e,m=1){const p=e.wpn=='pistol'?CFG.pistolRecoil:1;m*=p;e.pitch+=CFG.recoil.pitch*m;e.yaw+=(Math.random()-.5)*CFG.recoil.yaw*m;e.kick=Math.min(1,(e.kick||0)+(p>1?.5:.25))}
+function shoot(e,origin,dir,spread){e.cd=60/gunOf(e).rpm;e.ammo--;e.recoil=Math.min(e.recoil+(e.wpn=='pistol'?2.5:1),8);
  dir=dir.clone();dir.x+=(Math.random()-.5)*spread;dir.y+=(Math.random()-.5)*spread;dir.z+=(Math.random()-.5)*spread;dir.normalize();
  ray.set(origin,dir);const hits=ray.intersectObjects([...solids,...hitList],false);let h=null;// bullets pass through yourself and living teammates
  for(const x of hits){const o=x.object.userData.ent;if(o&&(o===e||(o.team==e.team&&!o.dead)))continue;h=x;break}
  let end=h?h.point:origin.clone().addScaledVector(dir,200);const g=e.isPlayer?gun:e.gun;
  // the ground itself stops bullets too (trench walls, shell holes)
  const tt=terrainRay(origin.x,origin.y,origin.z,dir.x,dir.y,dir.z,h?h.distance:200);if(tt>=0){end=origin.clone().addScaledVector(dir,tt);h=null;puff(end,0x7a6a4a,5,.05)}
- tracer(g.userData.muzzle.getWorldPosition(new THREE.Vector3()),end,e.isPlayer?0xffe08a:0xffb36b);g.userData.flash.visible=true;g.userData.flash.rotation.z=Math.random()*6;setTimeout(()=>g.userData.flash.visible=false,45);
+ tracer(g.userData.muzzle.getWorldPosition(new THREE.Vector3()),end,e.isPlayer?0xffe08a:0xffb36b);g.userData.flash.visible=true;g.userData.flash.rotation.z=Math.random()*6;smoke(g.userData.muzzle.getWorldPosition(new THREE.Vector3()),dir,e.wpn=='rifle');setTimeout(()=>g.userData.flash.visible=false,45);
  // bullets cracking past make enemy bots take cover (this is all cover fire does)
  for(const b of BOTS){if(b.team==e.team||!b.alive)continue;const t=Math.max(0,Math.min(1,((b.pos.x-origin.x)*dir.x+(b.pos.y+1.2-origin.y)*dir.y+(b.pos.z-origin.z)*dir.z)/(Math.hypot(end.x-origin.x,end.y-origin.y,end.z-origin.z)||1))),
   d=Math.hypot(origin.x+(end.x-origin.x)*t-b.pos.x,origin.y+(end.y-origin.y)*t-b.pos.y-1.2,origin.z+(end.z-origin.z)*t-b.pos.z);
@@ -95,7 +95,7 @@ function damage(v,n,from,h){if(!v.alive||v.invT>0||from.team==v.team)return fals
  else{$('vig').style.opacity=.9;setTimeout(()=>$('vig').style.opacity=Math.max(0,(60-P.hp)/80),160)}
  if(v.hp<=0){v.alive=false;v.deaths++;from.kills++;score[from.team]++;v.respawnT=1e9;squadDeath(v,from);die(v,h); // one life: no respawn until the next round
   if(v.isPlayer){fire=false;aiming=false;const d=v.dead;d.view={p:cam.position.clone(),q:cam.quaternion.clone()};v.specDelay=1.8} // death cam first, then spectate
-  if(!over&&v.team==ROUND.atk&&!BOMB.planted&&!ALL.some(x=>x.team==v.team&&x.alive))endRound(defOf(),'Attackers wiped out')}}
+  if(!over&&!ALL.some(x=>x.team==v.team&&x.alive)){if(v.team==ROUND.atk)endRound(defOf(),'Attackers wiped out');else endRound(ROUND.atk,'Defenders wiped out')}}}
 let over=false;
 const byKills=(a,b)=>b.kills-a.kills||a.deaths-b.deaths;
 const score={us:0,de:0},scoreLine=()=>`US ${score.us} — ${score.de} GERMAN`;

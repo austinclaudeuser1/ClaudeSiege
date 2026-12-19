@@ -66,6 +66,10 @@ const flashL=new THREE.PointLight(0xffb34d,0,6);gun.add(flashL);flashL.position.
 // ---------- effects ----------
 const fx=[];
 function tracer(a,b,col=0xffe08a){const g=new THREE.BufferGeometry().setFromPoints([a,b]);const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:col,transparent:true,opacity:.85,fog:false}));S.add(l);fx.push({o:l,t:.06,max:.06})}
+const SMOKEGEO=new THREE.BoxGeometry(1,1,1);
+// grey smoke drifting out of the muzzle after a shot (skipped when far from the camera)
+function smoke(p,dir,big){if(p.distanceTo(cam.position)>70)return;for(let i=0;i<2;i++){const m=new THREE.Mesh(SMOKEGEO,new THREE.MeshBasicMaterial({color:0xcfcfcf,transparent:true,depthWrite:false,opacity:.3}));m.scale.setScalar((big?.07:.05)*(.8+Math.random()*.5));m.position.copy(p);S.add(m);
+ fx.push({o:m,keep:true,t:1.1,max:1.1,a:big?.4:.3,g:-.25,s:1.7,v:new THREE.Vector3((Math.random()-.5)*.25,.2+Math.random()*.2,(Math.random()-.5)*.25).addScaledVector(dir,.7+Math.random()*.7)})}}
 function puff(p,col,n=7,sz=.06){for(let i=0;i<n;i++){const m=new THREE.Mesh(box(sz,sz,sz),new THREE.MeshBasicMaterial({color:col,transparent:true}));m.position.copy(p);S.add(m);fx.push({o:m,t:.5,v:new THREE.Vector3(Math.random()-.5,Math.random()*1.2,Math.random()-.5).multiplyScalar(3.5)})}}
 // ---------- spawning ----------
 function loadout(e){const W=CFG.weapons;e.wpn='rifle';e.ammo=W.rifle.mag;e.mags=W.rifle.spare;e.other={wpn:'pistol',ammo:W.pistol.mag,mags:W.pistol.spare};e.swapT=0;setGun(e.isPlayer?gun:e.gun,e.wpn)}

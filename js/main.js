@@ -12,7 +12,7 @@ const hands=new THREE.Group(),glove=new THREE.MeshLambertMaterial({color:0x3a3a2
 [-1,1].forEach(s=>{const h=new THREE.Mesh(box(.1,.1,.22),glove);h.position.set(s*.2,-.2,-.45);hands.add(h);const a=new THREE.Mesh(box(.08,.08,.5),glove);a.position.set(s*.2,-.28,-.2);a.rotation.x=.3;hands.add(a)});
 function update(dt,t){
  sky.material.uniforms.t.value=t;
- for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t-=dt;if(f.v){f.v.y-=9*dt;f.o.position.addScaledVector(f.v,dt);f.o.material.opacity=f.t*2}else f.o.material.opacity=f.t/f.max*.85;if(f.t<=0){S.remove(f.o);f.o.geometry.dispose();fx.splice(i,1)}}
+ for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t-=dt;if(f.v){f.v.y-=(f.g??9)*dt;f.o.position.addScaledVector(f.v,dt);if(f.s)f.o.scale.multiplyScalar(1+f.s*dt);f.o.material.opacity=f.a?f.a*f.t/f.max:f.t*2}else f.o.material.opacity=f.t/f.max*.85;if(f.t<=0){S.remove(f.o);if(!f.keep)f.o.geometry.dispose();f.o.material.dispose();fx.splice(i,1)}}
  bloodStep(dt);
  hitList=ALL.filter(e=>e.alive||(e.dead&&e.g.visible)).flatMap(e=>e.parts); // bodies can be shot too
  // player
@@ -51,7 +51,7 @@ function update(dt,t){
  const rl=V.reloading>0?Math.sin((1-V.reloading/gunOf(P).reload)*Math.PI):V.swapT>0?Math.sin(V.swapT/CFG.swapTime*Math.PI):0;
  hands.visible=!!V.climb&&V.alive;if(V.climb){const ph=V.pos.y*(Math.PI*2/.6);hands.children.forEach((m,i)=>{const side=i>>1?1:-1,w=Math.sin(ph+(side>0?Math.PI:0));m.position.y=(i%2?-.28:-.2)+w*.14+.1;m.position.z=(i%2?-.2:-.45)})}
  // gun wobble: the bob and a slow idle drift rotate the gun as well as moving it, so the sights wander off the perfect line (in aim mode your shots follow the sights)
- const wm=V.moving?1:0,wsc=(V.spr?1.6:1)*(V.stance=='prone'?.35:V.stance=='crouch'?.65:1),kk=V.kick||0,rw=(1-ads*.4)*(1+2.5*kk),
+ const wm=V.moving?1:0,wsc=(V.spr?1.6:1)*(V.stance=='prone'?.35:V.stance=='crouch'?.65:1),kk=V.kick||0,rw=(1-ads*.4)*(1+2.5*kk)*(V.wpn=='pistol'?CFG.pistolWobble:1),
   wrx=(Math.abs(Math.sin(V.bob*.5))*.014*wm*wsc+Math.sin(t*1.1+.3)*.0035+Math.sin(t*2.3)*.0015)*rw+kk*(Math.sin(t*21+.4)+Math.sin(t*34)*.5)*.0045,wry=(Math.cos(V.bob*.5)*.012*wm*wsc+Math.sin(t*1.4)*.0035+Math.sin(t*2.9+1)*.0015)*rw+kk*(Math.sin(t*25+2)+Math.sin(t*37+1)*.5)*.0045,wrz=Math.cos(V.bob*.5)*.03*wm*wsc*rw+kk*Math.sin(t*19)*.012;
  gunWob.x=wrx;gunWob.y=wry;gunWob.a=ads;
  const pw=V.wpn=='pistol',GP=pw?PGUNPOS:GUNPOS,GR=pw?PGUNROT:GUNROT,AP=pw?PADSPOS:ADSPOS,AR=pw?PADSROT:ADSROT;gun.userData.stock.visible=ads<.4;sprT+=((V.spr&&V.moving?1:0)-sprT)*Math.min(1,dt*7);const bw=1-ads+ads*.1*wm,wH=(1-ads)*(1-sprT),wS=(1-ads)*sprT,mix=(h,a,s,k)=>h[k]*wH+a[k]*ads+s[k]*wS,gx=mix(GP,AP,SPRPOS,'x'),gy=mix(GP,AP,SPRPOS,'y'),gz=mix(GP,AP,SPRPOS,'z');
