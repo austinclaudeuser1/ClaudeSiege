@@ -1,7 +1,7 @@
 // config.js: Tunable settings + shared helpers. Change numbers here first.
 // ===== CG Seige — original outdoor FPS. Tunables are in CFG. =====
 const CFG={mapX:120,mapZ:168,teamSize:5,rounds:5,roundsToWin:3,swapTime:.5,hitGrace:0,
- weapons:{rifle:{name:'CG-7 rifle',mag:30,spare:5,reload:2.1,rpm:455,body:75,head:100,auto:true},
+ weapons:{rifle:{name:'CG-7 rifle',mag:30,spare:5,reload:2.1,rpm:650,body:75,head:100,auto:true},
   pistol:{name:'P9 pistol',mag:12,spare:4,reload:1.4,rpm:360,body:75,head:100,auto:false}},
  // limb hits, same for both guns. armSide = shot from the side. shin = below the knee (knee and thigh count as a chest hit)
  limb:{arm:51,armSide:75,shin:51},
