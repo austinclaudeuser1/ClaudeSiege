@@ -1,6 +1,6 @@
 // main.js: Per-frame update loop, camera, leaderboard and HUD.
 // ---------- main update ----------
-P.specDelay=0;let spec=null,specCd=0,zoom=1,lastYaw=0,lastPitch=0,glY=0,glP=0;const angW=a=>Math.atan2(Math.sin(a),Math.cos(a));
+P.specDelay=0;let spec=null,specCd=0,zoom=1,lastYaw=0,lastPitch=0,glY=0,glP=0,sprT=0;const angW=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // dead: no more control, the view is the model's own face. A short blend hides the handover.
 function deathCam(dt){const D=P.dead,q=P.neck.getWorldQuaternion(new THREE.Quaternion()),p=P.neck.localToWorld(new THREE.Vector3(0,.15,-.14));
  if(!D.cam){D.cam={t:0,q:q.clone().invert().multiply(D.view.q),p:D.view.p.clone().sub(p)}}
@@ -50,9 +50,9 @@ function update(dt,t){
  if(V===P&&P.dead)deathCam(dt);sky.position.copy(cam.position);
  const rl=V.reloading>0?Math.sin((1-V.reloading/gunOf(P).reload)*Math.PI):V.swapT>0?Math.sin(V.swapT/CFG.swapTime*Math.PI):0;
  hands.visible=!!V.climb&&V.alive;if(V.climb){const ph=V.pos.y*(Math.PI*2/.6);hands.children.forEach((m,i)=>{const side=i>>1?1:-1,w=Math.sin(ph+(side>0?Math.PI:0));m.position.y=(i%2?-.28:-.2)+w*.14+.1;m.position.z=(i%2?-.2:-.45)})}
- gun.userData.stock.visible=ads<.4;const bw=1-ads*.9,gx=GUNPOS.x+(ADSPOS.x-GUNPOS.x)*ads,gy=GUNPOS.y+(ADSPOS.y-GUNPOS.y)*ads,gz=GUNPOS.z+(ADSPOS.z-GUNPOS.z)*ads;
+ gun.userData.stock.visible=ads<.4;sprT+=((V.spr&&V.moving?1:0)-sprT)*Math.min(1,dt*7);const bw=1-ads*.9,wH=(1-ads)*(1-sprT),wS=(1-ads)*sprT,mix=(h,a,s,k)=>h[k]*wH+a[k]*ads+s[k]*wS,gx=mix(GUNPOS,ADSPOS,SPRPOS,'x'),gy=mix(GUNPOS,ADSPOS,SPRPOS,'y'),gz=mix(GUNPOS,ADSPOS,SPRPOS,'z');
  gun.position.x+=(gx+Math.cos(V.bob*.5)*.012*bw-gun.position.x)*.3;gun.position.y+=(gy+Math.abs(Math.sin(V.bob*.5))*.012*bw-rl*.15-arch*.25-gun.position.y)*.3;gun.position.z+=(gz-gun.position.z)*.25;const lyd=Math.max(-.08,Math.min(.08,angW(V.yaw-lastYaw))),lpd=Math.max(-.08,Math.min(.08,V.pitch-lastPitch));lastYaw=V.yaw;lastPitch=V.pitch;glY+=(lyd*1.2-glY)*.2;glP+=(lpd*1.2-glP)*.2;
- gun.rotation.x=rl*.7-glP-arch*.6+(jx('shR')+jx('shL'))*.3;gun.rotation.y=glY+(jx('elR')-jx('elL'))*.3;gun.rotation.z=rl*.4+jx('twist')*.3;
+ gun.rotation.x=mix(GUNROT,ADSROT,SPRROT,'x')+rl*.7-glP-arch*.6+(jx('shR')+jx('shL'))*.3;gun.rotation.y=mix(GUNROT,ADSROT,SPRROT,'y')+glY+(jx('elR')-jx('elL'))*.3;gun.rotation.z=mix(GUNROT,ADSROT,SPRROT,'z')+rl*.4+jx('twist')*.3;
  sunL.position.copy(P.pos).addScaledVector(SUN,80);sunL.target.position.copy(P.pos);
  objStep(dt);
  // plant / disarm: hold the button next to the crate for 5 seconds

@@ -8,7 +8,9 @@ const TEAMS={us:{name:'US',uni:0x6b6a3a,vest:0xb39a66,helm:0x44502c,boot:0x6e4a2
 // AK-74 models (models/*.glb): 'full' is the detailed one (your gun, and any teammate you spectate), 'simple' is for bots. The box rifle shows until the file loads (or if it can't)
 // the AK files point +Z (muzzle) so the model is turned 180 degrees; that puts its muzzle exactly where the game expects it (-Z)
 const AK={full:{url:'models/ak74.glb',obj:null,wait:[]},simple:{url:'models/ak74_simple.glb',obj:null,wait:[]}};
-if(THREE.GLTFLoader)for(const kind in AK){const k=AK[kind];new THREE.GLTFLoader().load(k.url,gl=>{gl.scene.traverse(o=>{if(o.isMesh)o.material=new THREE.MeshLambertMaterial({map:o.material.map,side:o.material.side})});k.obj=gl.scene;k.wait.splice(0).forEach(f=>f())},undefined,err=>console.warn('gun model failed',kind,err))}
+// the AK's plastic parts (handguard, mag, grip) are painted almost black, which the game's simple lighting turns into flat black blobs: lift the shadows (steel barely changes)
+const liftedMaps=new Map();function liftDark(t){if(!t||!t.image)return t;if(liftedMaps.has(t))return liftedMaps.get(t);try{const im=t.image,c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);const d=g.getImageData(0,0,c.width,c.height),a=d.data,lut=new Uint8ClampedArray(256).map((_,x)=>22+x*.8+(x<80?(80-x)*.4:0));for(let i=0;i<a.length;i+=4){a[i]=lut[a[i]];a[i+1]=lut[a[i+1]];a[i+2]=lut[a[i+2]]}g.putImageData(d,0,0);t.image=c;t.needsUpdate=true}catch(e){console.warn('texture lift failed',e)}liftedMaps.set(t,t);return t}
+if(THREE.GLTFLoader)for(const kind in AK){const k=AK[kind];new THREE.GLTFLoader().load(k.url,gl=>{gl.scene.traverse(o=>{if(o.isMesh)o.material=new THREE.MeshLambertMaterial({map:liftDark(o.material.map),side:o.material.side})});k.obj=gl.scene;k.wait.splice(0).forEach(f=>f())},undefined,err=>console.warn('gun model failed',kind,err))}
 function useAK(g,kind){const k=AK[kind],put=()=>{const m=k.obj.clone(true);m.scale.setScalar(1.1);m.rotation.y=Math.PI;m.position.set(0,-.242,-.3);m.traverse(o=>{if(o.isMesh)o.castShadow=kind=='simple'});
  g.userData.long.children.forEach(c=>c.visible=false);g.userData.long.add(m);g.userData.stock=new THREE.Object3D()};k.obj?put():k.wait.push(put)}
 // one holder carries both weapon models; setGun shows the equipped one
@@ -48,7 +50,8 @@ makeSoldier(P);P.aim.visible=false;
 for(const team in TEAMS)for(let i=team==P.team?1:0;i<CFG.teamSize;i++){const b=newEnt(TEAMS[team].names[i],false,team);b.slot=i;makeSoldier(b)}
 const BOTS=ALL.filter(e=>!e.isPlayer);
 // ---------- player weapon ----------
-const gun=rifle('full');const GUNPOS=new THREE.Vector3(.2,-.19,-.32);const ADSPOS=new THREE.Vector3(0,-.09,-.27);gun.position.copy(GUNPOS);cam.add(gun);gun.traverse(o=>o.castShadow=false);
+const gun=rifle('full');// gun poses in camera space: hip, aim (front sight post on the crosshair), sprint (lowered, muzzle dropped and angled out). POS = offset, ROT = extra rotation x/y/z in radians (x<0 drops the muzzle, y<0 turns it right)
+const GUNPOS=new THREE.Vector3(.2,-.2,-.3),GUNROT=new THREE.Vector3(-.1,-.1,0);const ADSPOS=new THREE.Vector3(-.012,-.124,-.27),ADSROT=new THREE.Vector3(0,0,0);const SPRPOS=new THREE.Vector3(.17,-.19,-.3),SPRROT=new THREE.Vector3(-.45,-.1,.15);gun.position.copy(GUNPOS);cam.add(gun);gun.traverse(o=>o.castShadow=false);
 const flashL=new THREE.PointLight(0xffb34d,0,6);gun.add(flashL);flashL.position.z=-.85;
 // ---------- effects ----------
 const fx=[];
