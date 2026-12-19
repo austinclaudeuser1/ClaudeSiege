@@ -24,7 +24,7 @@ function update(dt,t){
   if(!fire)P.trigger=false;
   if(fire)dryCheck(P);
   if(fire&&(gunOf(P).auto||!P.trigger)&&P.flipT<=0&&!reeling(P)&&P.swapT<=0&&P.cd<=0&&P.reloading<=0&&P.ammo>0){P.trigger=true;const o=cam.getWorldPosition(new THREE.Vector3()),d=new THREE.Vector3();cam.getWorldDirection(d);d.add(new THREE.Vector3(-gunWob.y,gunWob.x,0).multiplyScalar(gunWob.a).applyQuaternion(cam.quaternion)).normalize();
-   shoot(P,o,d,((P.stance=='prone'?.004:P.stance=='crouch'?.008:.014)+(P.moving?.012:0))*(zoom>1.5?1:3.5)+P.recoil*CFG.recoil.spread);applyRecoil(P);gun.position.z=gun.position.z+.025;flashL.intensity=2.5;setTimeout(()=>flashL.intensity=0,45)}}
+   shoot(P,o,d,((P.stance=='prone'?.004:P.stance=='crouch'?.008:.014)+(P.moving?.012:0))*(zoom>1.5?1:3.5)+P.recoil*CFG.recoil.spread);applyRecoil(P);gun.position.z=gun.position.z+(P.wpn=='pistol'?.05:.025);flashL.intensity=2.5;setTimeout(()=>flashL.intensity=0,45)}}
  // everyone: timers, regen, respawn
  for(const e of ALL){e.invT-=dt;e.cd-=dt;e.swapT-=dt;e.recoil=Math.max(0,e.recoil-dt*12);if(e.kick)e.kick=e.kick<.003?0:e.kick*Math.exp(-dt*3.5);if(e.reloading>0){e.reloading-=dt;if(e.reloading<=0){e.ammo=gunOf(e).mag;e.mags--}}
   if(e.alive)bodyStep(e,dt)}
@@ -38,7 +38,7 @@ function update(dt,t){
  // one life: once the death cam has played, watch the nearest living teammate through their own eyes (no control)
  if(!P.alive){P.specDelay-=dt;if(P.specDelay<=0&&!(spec&&spec.alive)){const from=spec?spec.pos:P.pos;let best=null,bd=1e9;for(const b of BOTS)if(b.team==P.team&&b.alive){const d=b.pos.distanceTo(from);if(d<bd){bd=d;best=b}}spec=best}}else spec=null;
  const V=spec&&spec.alive&&!P.alive?spec:P;if(V!==P)V.g.visible=false;
- if(V!==P){if(gun.userData.w!=V.wpn){setGun(gun,V.wpn);gun.userData.w=V.wpn}if(V.cd>specCd+.01){flashL.intensity=2.5;setTimeout(()=>flashL.intensity=0,45);gun.position.z+=.018}specCd=V.cd}else{gun.userData.w=null;specCd=0;if(!P.alive)aiming=false}
+ if(V!==P){if(gun.userData.w!=V.wpn){setGun(gun,V.wpn);gun.userData.w=V.wpn}if(V.cd>specCd+.01){flashL.intensity=2.5;setTimeout(()=>flashL.intensity=0,45);gun.position.z+=V.wpn=='pistol'?.04:.018}specCd=V.cd}else{gun.userData.w=null;specCd=0;if(!P.alive)aiming=false}
  $('haze').hidden=V===P;
  const arch=Math.sin(Math.PI*flipAt(V)),fw=.22*(1-V.prone);let ho=V.prone*.7;
  const hy=V.pos.y+V.eye;gun.visible=!V.dead&&!V.climb;while(ho>.05&&(!los(V.pos.x,hy,V.pos.z,V.pos.x-Math.sin(V.bodyYaw)*(ho+.2),hy,V.pos.z-Math.cos(V.bodyYaw)*(ho+.2))||terrainH(V.pos.x-Math.sin(V.bodyYaw)*(ho+.2),V.pos.z-Math.cos(V.bodyYaw)*(ho+.2))>hy-.2))ho-=.1;
@@ -56,7 +56,7 @@ function update(dt,t){
  gunWob.x=wrx;gunWob.y=wry;gunWob.a=ads;
  const pw=V.wpn=='pistol',GP=pw?PGUNPOS:GUNPOS,GR=pw?PGUNROT:GUNROT,AP=pw?PADSPOS:ADSPOS,AR=pw?PADSROT:ADSROT;gun.userData.stock.visible=ads<.4;sprT+=((V.spr&&V.moving?1:0)-sprT)*Math.min(1,dt*7);const bw=1-ads+ads*.1*wm,wH=(1-ads)*(1-sprT),wS=(1-ads)*sprT,mix=(h,a,s,k)=>h[k]*wH+a[k]*ads+s[k]*wS,gx=mix(GP,AP,SPRPOS,'x'),gy=mix(GP,AP,SPRPOS,'y'),gz=mix(GP,AP,SPRPOS,'z');
  gun.position.x+=(gx+Math.cos(V.bob*.5)*.012*bw-gun.position.x)*.3;gun.position.y+=(gy+Math.abs(Math.sin(V.bob*.5))*.012*bw-rl*.15-arch*.25-gun.position.y)*.3;gun.position.z+=(gz-gun.position.z)*.25;const lyd=Math.max(-.08,Math.min(.08,angW(V.yaw-lastYaw))),lpd=Math.max(-.08,Math.min(.08,V.pitch-lastPitch));lastYaw=V.yaw;lastPitch=V.pitch;glY+=(lyd*1.2-glY)*.2;glP+=(lpd*1.2-glP)*.2;
- gun.rotation.x=mix(GR,AR,SPRROT,'x')+wrx+rl*.7-glP-arch*.6+(jx('shR')+jx('shL'))*.3;gun.rotation.y=mix(GR,AR,SPRROT,'y')+wry+glY+(jx('elR')-jx('elL'))*.3;gun.rotation.z=mix(GR,AR,SPRROT,'z')+wrz+rl*.4+jx('twist')*.3;
+ gun.rotation.x=mix(GR,AR,SPRROT,'x')+(pw?kk*.22:0)+wrx+rl*.7-glP-arch*.6+(jx('shR')+jx('shL'))*.3;gun.rotation.y=mix(GR,AR,SPRROT,'y')+wry+glY+(jx('elR')-jx('elL'))*.3;gun.rotation.z=mix(GR,AR,SPRROT,'z')+wrz+rl*.4+jx('twist')*.3;
  sunL.position.copy(P.pos).addScaledVector(SUN,80);sunL.target.position.copy(P.pos);
  objStep(dt);
  // plant / disarm: hold the button next to the crate for 5 seconds
