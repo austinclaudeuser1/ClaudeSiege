@@ -46,7 +46,7 @@ function update(dt,t){
  if(!V.climb)cam.position.y=Math.max(cam.position.y,terrainH(cam.position.x,cam.position.z)+.16); // never let the view dip under the ground
  const jx=n=>V.j?V.j[n].x:0; // hits throw the view around
  const fq=V.fallT>0&&!V.dead?Math.sin(Math.PI*(1-V.fallT/FALL)):0; // falling also tilts the view
- cam.rotation.set(V.pitch+sw.pitch,V.yaw+sw.yaw,Math.sin(V.bob*.5)*.014*mv*sf*stf+sw.wy*.4+arch*.18+(jx('roll')+jx('neckZ')+jx('tipZ'))*.35+fq*.25,'YXZ');
+ cam.rotation.set(V.pitch+sw.pitch,V.yaw+sw.yaw,Math.sin(V.bob*.5)*.014*mv*sf*stf+sw.wy*.4+ADSLEAN*ads+arch*.18+(jx('roll')+jx('neckZ')+jx('tipZ'))*.35+fq*.25,'YXZ');
  if(V===P&&P.dead)deathCam(dt);sky.position.copy(cam.position);
  const rl=V.reloading>0?Math.sin((1-V.reloading/gunOf(P).reload)*Math.PI):V.swapT>0?Math.sin(V.swapT/CFG.swapTime*Math.PI):0;
  hands.visible=!!V.climb&&V.alive;if(V.climb){const ph=V.pos.y*(Math.PI*2/.6);hands.children.forEach((m,i)=>{const side=i>>1?1:-1,w=Math.sin(ph+(side>0?Math.PI:0));m.position.y=(i%2?-.28:-.2)+w*.14+.1;m.position.z=(i%2?-.2:-.45)})}
