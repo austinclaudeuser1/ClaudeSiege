@@ -1,6 +1,6 @@
 // main.js: Per-frame update loop, camera, leaderboard and HUD.
 // ---------- main update ----------
-P.specDelay=0;let spec=null,specCd=0,zoom=1,lastYaw=0,lastPitch=0,glY=0,glP=0,sprT=0;const angW=a=>Math.atan2(Math.sin(a),Math.cos(a));
+P.specDelay=0;let spec=null,specCd=0,zoom=1,lastYaw=0,lastPitch=0,glY=0,glP=0,sprT=0;const gunWob={x:0,y:0,a:0};const angW=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // dead: no more control, the view is the model's own face. A short blend hides the handover.
 function deathCam(dt){const D=P.dead,q=P.neck.getWorldQuaternion(new THREE.Quaternion()),p=P.neck.localToWorld(new THREE.Vector3(0,.15,-.14));
  if(!D.cam){D.cam={t:0,q:q.clone().invert().multiply(D.view.q),p:D.view.p.clone().sub(p)}}
@@ -23,7 +23,7 @@ function update(dt,t){
   const spr=(K[KEYS.sprint]||(touch&&joy.dy<-.95))&&mz<0&&!fire&&!aiming;moveBody(P,mx,mz,spr,dt);P.spr=spr&&P.moving&&P.stance=='stand';
   if(!fire)P.trigger=false;
   if(fire)dryCheck(P);
-  if(fire&&(gunOf(P).auto||!P.trigger)&&P.flipT<=0&&!reeling(P)&&P.swapT<=0&&P.cd<=0&&P.reloading<=0&&P.ammo>0){P.trigger=true;const o=cam.getWorldPosition(new THREE.Vector3()),d=new THREE.Vector3();cam.getWorldDirection(d);
+  if(fire&&(gunOf(P).auto||!P.trigger)&&P.flipT<=0&&!reeling(P)&&P.swapT<=0&&P.cd<=0&&P.reloading<=0&&P.ammo>0){P.trigger=true;const o=cam.getWorldPosition(new THREE.Vector3()),d=new THREE.Vector3();cam.getWorldDirection(d);d.add(new THREE.Vector3(-gunWob.y,gunWob.x,0).multiplyScalar(gunWob.a).applyQuaternion(cam.quaternion)).normalize();
    shoot(P,o,d,((P.stance=='prone'?.004:P.stance=='crouch'?.008:.014)+(P.moving?.012:0))*(zoom>1.5?1:3.5)+P.recoil*.00045);P.pitch+=.0036;P.yaw+=(Math.random()-.5)*.0018;gun.position.z=gun.position.z+.018;flashL.intensity=2.5;setTimeout(()=>flashL.intensity=0,45)}}
  // everyone: timers, regen, respawn
  for(const e of ALL){e.invT-=dt;e.cd-=dt;e.swapT-=dt;e.recoil=Math.max(0,e.recoil-dt*12);if(e.reloading>0){e.reloading-=dt;if(e.reloading<=0){e.ammo=gunOf(e).mag;e.mags--}}
@@ -50,9 +50,13 @@ function update(dt,t){
  if(V===P&&P.dead)deathCam(dt);sky.position.copy(cam.position);
  const rl=V.reloading>0?Math.sin((1-V.reloading/gunOf(P).reload)*Math.PI):V.swapT>0?Math.sin(V.swapT/CFG.swapTime*Math.PI):0;
  hands.visible=!!V.climb&&V.alive;if(V.climb){const ph=V.pos.y*(Math.PI*2/.6);hands.children.forEach((m,i)=>{const side=i>>1?1:-1,w=Math.sin(ph+(side>0?Math.PI:0));m.position.y=(i%2?-.28:-.2)+w*.14+.1;m.position.z=(i%2?-.2:-.45)})}
+ // gun wobble: the bob and a slow idle drift rotate the gun as well as moving it, so the sights wander off the perfect line (in aim mode your shots follow the sights)
+ const wm=V.moving?1:0,wsc=(V.spr?1.6:1)*(V.stance=='prone'?.35:V.stance=='crouch'?.65:1),rw=1-ads*.4,
+  wrx=(Math.abs(Math.sin(V.bob*.5))*.014*wm*wsc+Math.sin(t*1.1+.3)*.0035+Math.sin(t*2.3)*.0015)*rw,wry=(Math.cos(V.bob*.5)*.012*wm*wsc+Math.sin(t*1.4)*.0035+Math.sin(t*2.9+1)*.0015)*rw,wrz=Math.cos(V.bob*.5)*.03*wm*wsc*rw;
+ gunWob.x=wrx;gunWob.y=wry;gunWob.a=ads;
  gun.userData.stock.visible=ads<.4;sprT+=((V.spr&&V.moving?1:0)-sprT)*Math.min(1,dt*7);const bw=1-ads*.9,wH=(1-ads)*(1-sprT),wS=(1-ads)*sprT,mix=(h,a,s,k)=>h[k]*wH+a[k]*ads+s[k]*wS,gx=mix(GUNPOS,ADSPOS,SPRPOS,'x'),gy=mix(GUNPOS,ADSPOS,SPRPOS,'y'),gz=mix(GUNPOS,ADSPOS,SPRPOS,'z');
  gun.position.x+=(gx+Math.cos(V.bob*.5)*.012*bw-gun.position.x)*.3;gun.position.y+=(gy+Math.abs(Math.sin(V.bob*.5))*.012*bw-rl*.15-arch*.25-gun.position.y)*.3;gun.position.z+=(gz-gun.position.z)*.25;const lyd=Math.max(-.08,Math.min(.08,angW(V.yaw-lastYaw))),lpd=Math.max(-.08,Math.min(.08,V.pitch-lastPitch));lastYaw=V.yaw;lastPitch=V.pitch;glY+=(lyd*1.2-glY)*.2;glP+=(lpd*1.2-glP)*.2;
- gun.rotation.x=mix(GUNROT,ADSROT,SPRROT,'x')+rl*.7-glP-arch*.6+(jx('shR')+jx('shL'))*.3;gun.rotation.y=mix(GUNROT,ADSROT,SPRROT,'y')+glY+(jx('elR')-jx('elL'))*.3;gun.rotation.z=mix(GUNROT,ADSROT,SPRROT,'z')+rl*.4+jx('twist')*.3;
+ gun.rotation.x=mix(GUNROT,ADSROT,SPRROT,'x')+wrx+rl*.7-glP-arch*.6+(jx('shR')+jx('shL'))*.3;gun.rotation.y=mix(GUNROT,ADSROT,SPRROT,'y')+wry+glY+(jx('elR')-jx('elL'))*.3;gun.rotation.z=mix(GUNROT,ADSROT,SPRROT,'z')+wrz+rl*.4+jx('twist')*.3;
  sunL.position.copy(P.pos).addScaledVector(SUN,80);sunL.target.position.copy(P.pos);
  objStep(dt);
  // plant / disarm: hold the button next to the crate for 5 seconds

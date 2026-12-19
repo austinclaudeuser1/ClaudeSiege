@@ -50,8 +50,8 @@ makeSoldier(P);P.aim.visible=false;
 for(const team in TEAMS)for(let i=team==P.team?1:0;i<CFG.teamSize;i++){const b=newEnt(TEAMS[team].names[i],false,team);b.slot=i;makeSoldier(b)}
 const BOTS=ALL.filter(e=>!e.isPlayer);
 // ---------- player weapon ----------
-const gun=rifle('full');// gun poses in camera space: hip, aim (front sight post on the crosshair), sprint (lowered, muzzle dropped and angled out). POS = offset, ROT = extra rotation x/y/z in radians (x<0 drops the muzzle, y<0 turns it right)
-const GUNPOS=new THREE.Vector3(.2,-.2,-.3),GUNROT=new THREE.Vector3(-.1,-.1,0);const ADSPOS=new THREE.Vector3(-.012,-.124,-.27),ADSROT=new THREE.Vector3(0,0,0);const SPRPOS=new THREE.Vector3(.17,-.19,-.3),SPRROT=new THREE.Vector3(-.45,-.1,.15);gun.position.copy(GUNPOS);cam.add(gun);gun.traverse(o=>o.castShadow=false);
+const gun=rifle('full');// gun poses in camera space: hip, aim (eye just behind the rear sight, pitched so the front sight post sits on the crosshair; the gun's pivot is behind the camera on purpose), sprint (lowered, muzzle dropped and angled out). POS = offset, ROT = extra rotation x/y/z in radians (x<0 drops the muzzle, y<0 turns it right)
+const GUNPOS=new THREE.Vector3(.2,-.2,-.3),GUNROT=new THREE.Vector3(-.1,-.1,0);const ADSPOS=new THREE.Vector3(0,-.0534,.2093),ADSROT=new THREE.Vector3(-.1255,0,0);const SPRPOS=new THREE.Vector3(.17,-.19,-.3),SPRROT=new THREE.Vector3(-.45,-.1,.15);gun.position.copy(GUNPOS);cam.add(gun);gun.traverse(o=>o.castShadow=false);
 const flashL=new THREE.PointLight(0xffb34d,0,6);gun.add(flashL);flashL.position.z=-.85;
 // ---------- effects ----------
 const fx=[];
