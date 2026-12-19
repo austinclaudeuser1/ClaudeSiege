@@ -24,9 +24,9 @@ function update(dt,t){
   if(!fire)P.trigger=false;
   if(fire)dryCheck(P);
   if(fire&&(gunOf(P).auto||!P.trigger)&&P.flipT<=0&&!reeling(P)&&P.swapT<=0&&P.cd<=0&&P.reloading<=0&&P.ammo>0){P.trigger=true;const o=cam.getWorldPosition(new THREE.Vector3()),d=new THREE.Vector3();cam.getWorldDirection(d);d.add(new THREE.Vector3(-gunWob.y,gunWob.x,0).multiplyScalar(gunWob.a).applyQuaternion(cam.quaternion)).normalize();
-   shoot(P,o,d,((P.stance=='prone'?.004:P.stance=='crouch'?.008:.014)+(P.moving?.012:0))*(zoom>1.5?1:3.5)+P.recoil*.00045);P.pitch+=.0036;P.yaw+=(Math.random()-.5)*.0018;gun.position.z=gun.position.z+.018;flashL.intensity=2.5;setTimeout(()=>flashL.intensity=0,45)}}
+   shoot(P,o,d,((P.stance=='prone'?.004:P.stance=='crouch'?.008:.014)+(P.moving?.012:0))*(zoom>1.5?1:3.5)+P.recoil*.0006);P.pitch+=.005;P.yaw+=(Math.random()-.5)*.0026;gun.position.z=gun.position.z+.025;P.kick=Math.min(1,(P.kick||0)+.25);flashL.intensity=2.5;setTimeout(()=>flashL.intensity=0,45)}}
  // everyone: timers, regen, respawn
- for(const e of ALL){e.invT-=dt;e.cd-=dt;e.swapT-=dt;e.recoil=Math.max(0,e.recoil-dt*12);if(e.reloading>0){e.reloading-=dt;if(e.reloading<=0){e.ammo=gunOf(e).mag;e.mags--}}
+ for(const e of ALL){e.invT-=dt;e.cd-=dt;e.swapT-=dt;e.recoil=Math.max(0,e.recoil-dt*12);if(e.kick)e.kick=e.kick<.003?0:e.kick*Math.exp(-dt*3.5);if(e.reloading>0){e.reloading-=dt;if(e.reloading<=0){e.ammo=gunOf(e).mag;e.mags--}}
   if(e.alive)bodyStep(e,dt)}
  for(const b of BOTS){if(b.alive)botThink(b,dt);if(b.alive||b.respawnT>0){b.g.visible=true;b.alive?pose(b,dt):corpse(b,dt)}}
  if(P.alive)pose(P,dt);else corpse(P,dt);
@@ -51,8 +51,8 @@ function update(dt,t){
  const rl=V.reloading>0?Math.sin((1-V.reloading/gunOf(P).reload)*Math.PI):V.swapT>0?Math.sin(V.swapT/CFG.swapTime*Math.PI):0;
  hands.visible=!!V.climb&&V.alive;if(V.climb){const ph=V.pos.y*(Math.PI*2/.6);hands.children.forEach((m,i)=>{const side=i>>1?1:-1,w=Math.sin(ph+(side>0?Math.PI:0));m.position.y=(i%2?-.28:-.2)+w*.14+.1;m.position.z=(i%2?-.2:-.45)})}
  // gun wobble: the bob and a slow idle drift rotate the gun as well as moving it, so the sights wander off the perfect line (in aim mode your shots follow the sights)
- const wm=V.moving?1:0,wsc=(V.spr?1.6:1)*(V.stance=='prone'?.35:V.stance=='crouch'?.65:1),rw=1-ads*.4,
-  wrx=(Math.abs(Math.sin(V.bob*.5))*.014*wm*wsc+Math.sin(t*1.1+.3)*.0035+Math.sin(t*2.3)*.0015)*rw,wry=(Math.cos(V.bob*.5)*.012*wm*wsc+Math.sin(t*1.4)*.0035+Math.sin(t*2.9+1)*.0015)*rw,wrz=Math.cos(V.bob*.5)*.03*wm*wsc*rw;
+ const wm=V.moving?1:0,wsc=(V.spr?1.6:1)*(V.stance=='prone'?.35:V.stance=='crouch'?.65:1),kk=V.kick||0,rw=(1-ads*.4)*(1+2.5*kk),
+  wrx=(Math.abs(Math.sin(V.bob*.5))*.014*wm*wsc+Math.sin(t*1.1+.3)*.0035+Math.sin(t*2.3)*.0015)*rw+kk*(Math.sin(t*21+.4)+Math.sin(t*34)*.5)*.0045,wry=(Math.cos(V.bob*.5)*.012*wm*wsc+Math.sin(t*1.4)*.0035+Math.sin(t*2.9+1)*.0015)*rw+kk*(Math.sin(t*25+2)+Math.sin(t*37+1)*.5)*.0045,wrz=Math.cos(V.bob*.5)*.03*wm*wsc*rw+kk*Math.sin(t*19)*.012;
  gunWob.x=wrx;gunWob.y=wry;gunWob.a=ads;
  gun.userData.stock.visible=ads<.4;sprT+=((V.spr&&V.moving?1:0)-sprT)*Math.min(1,dt*7);const bw=1-ads+ads*.1*wm,wH=(1-ads)*(1-sprT),wS=(1-ads)*sprT,mix=(h,a,s,k)=>h[k]*wH+a[k]*ads+s[k]*wS,gx=mix(GUNPOS,ADSPOS,SPRPOS,'x'),gy=mix(GUNPOS,ADSPOS,SPRPOS,'y'),gz=mix(GUNPOS,ADSPOS,SPRPOS,'z');
  gun.position.x+=(gx+Math.cos(V.bob*.5)*.012*bw-gun.position.x)*.3;gun.position.y+=(gy+Math.abs(Math.sin(V.bob*.5))*.012*bw-rl*.15-arch*.25-gun.position.y)*.3;gun.position.z+=(gz-gun.position.z)*.25;const lyd=Math.max(-.08,Math.min(.08,angW(V.yaw-lastYaw))),lpd=Math.max(-.08,Math.min(.08,V.pitch-lastPitch));lastYaw=V.yaw;lastPitch=V.pitch;glY+=(lyd*1.2-glY)*.2;glP+=(lpd*1.2-glP)*.2;

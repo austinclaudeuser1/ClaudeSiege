@@ -33,7 +33,7 @@ function applyJoints(e){const j=e.j,cl=(v,m)=>Math.max(-m,Math.min(m,v));
  e.gun.rotation.set((j.shL.x+j.shR.x)*.4+.8*fl,(j.elR.x-j.elL.x)*.3,0)}
 // where the gun really points compared to where you're aiming: wobble, walk bob, hit flinch and fall.
 // The player's view and the bots' bullets both use this. ads: 0 = hip, 1 = sighted. t: seconds.
-function sway(e,t,ads){const mv=e.moving?1:0,sf=e.spr?1.8:1,stf=e.stance=='prone'?.35:e.stance=='crouch'?.65:1,hurt=1+(1-Math.max(0,e.hp)/100)*1.5,wa=stf*hurt*(mv?(e.spr?.011:.006):.0028)*CFG.wobble*(1+(CFG.adsWobble-1)*ads);
+function sway(e,t,ads){const mv=e.moving?1:0,sf=e.spr?1.8:1,stf=e.stance=='prone'?.35:e.stance=='crouch'?.65:1,hurt=1+(1-Math.max(0,e.hp)/100)*1.5,wa=stf*hurt*(mv?(e.spr?.011:.006):.0028)*CFG.wobble*(1+(CFG.adsWobble-1)*ads)*(1+2*(e.kick||0)); // e.kick: firing spikes the sway for a moment
  const wy=(Math.sin(t*1.3)+Math.sin(t*2.9+1.7)*.6)*wa,wp=(Math.sin(t*1.1+.5)+Math.sin(t*3.3)*.5)*wa*.8+Math.sin(e.bob)*.007*mv*sf*stf;
  if(!e.j)return{pitch:wp,yaw:wy,wy}; // not spawned yet
  const j=e.j,fq=e.fallT>0?Math.sin(Math.PI*(1-e.fallT/FALL)):0;
