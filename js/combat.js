@@ -59,8 +59,8 @@ const eyeOf=(e,v=new THREE.Vector3())=>v.set(e.pos.x,e.pos.y+e.eye,e.pos.z);
 const chestOf=(e,v=new THREE.Vector3())=>v.set(e.pos.x,e.pos.y+(e.stance=='prone'?.25:e.eye*.72),e.pos.z);
 // nothing solid (walls, cover or ground) between two points; the last 30cm are ignored so a target against a wall can still be seen
 function clear(a,b){const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,l=Math.hypot(dx,dy,dz)||1,k=Math.max(0,l-.3)/l;return los(a.x,a.y,a.z,a.x+dx*k,a.y+dy*k,a.z+dz*k)}
-// muzzle climb per shot, shared by the player and the bots so they recoil the same. Tune CFG.recoil in config.js
-function applyRecoil(e){e.pitch+=CFG.recoil.pitch;e.yaw+=(Math.random()-.5)*CFG.recoil.yaw;e.kick=Math.min(1,(e.kick||0)+.25)}
+// muzzle climb per shot, shared by the player and the bots (m = recoil control: bots pass 1/skill, so weak bots climb more) Tune CFG.recoil in config.js
+function applyRecoil(e,m=1){e.pitch+=CFG.recoil.pitch*m;e.yaw+=(Math.random()-.5)*CFG.recoil.yaw*m;e.kick=Math.min(1,(e.kick||0)+.25)}
 function shoot(e,origin,dir,spread){e.cd=60/gunOf(e).rpm;e.ammo--;e.recoil=Math.min(e.recoil+1,8);
  dir=dir.clone();dir.x+=(Math.random()-.5)*spread;dir.y+=(Math.random()-.5)*spread;dir.z+=(Math.random()-.5)*spread;dir.normalize();
  ray.set(origin,dir);const hits=ray.intersectObjects([...solids,...hitList],false);let h=null;// bullets pass through yourself and living teammates
@@ -87,7 +87,7 @@ function hitDamage(v,h,w,dir){const{hit,side}=h.object.userData;
  if(hit=='a'){const d=dir.clone().applyQuaternion(v.up.getWorldQuaternion(new THREE.Quaternion()).invert());return Math.abs(d.x)>Math.abs(d.z)?CFG.limb.armSide:CFG.limb.arm}
  // legs split at the knee, and the knee itself counts as upper
  return v.knees[side=='L'?0:1].worldToLocal(h.point.clone()).y>=-.1||h.object.parent!==v.knees[side=='L'?0:1]?w.body:CFG.limb.shin}
-function damage(v,n,from,h){if(!v.alive||v.invT>0||from.team==v.team)return false;v.invT=CFG.hitGrace; // split second of safety to react
+function damage(v,n,from,h){if(!v.alive||v.invT>0||from.team==v.team)return false;v.invT=CFG.hitGrace; // 0 = no invincibility after a hit (set above 0 for a grace window)
  v.hp-=n;v.regen=5;
  if(v.isPlayer)callHelp(v,from);
  hitReact(v,h);if(v.hp>0&&h.part=='l')legHit(v);
