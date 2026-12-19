@@ -10,7 +10,11 @@ const TEAMS={us:{name:'US',uni:0x6b6a3a,vest:0xb39a66,helm:0x44502c,boot:0x6e4a2
 const AK={full:{url:'models/ak74.glb',obj:null,wait:[]},simple:{url:'models/ak74_simple.glb',obj:null,wait:[]}};
 // the AK's plastic parts (handguard, mag, grip) are painted almost black, which the game's simple lighting turns into flat black blobs: lift the shadows (steel barely changes)
 const liftedMaps=new Map();function liftDark(t){if(!t||!t.image)return t;if(liftedMaps.has(t))return liftedMaps.get(t);try{const im=t.image,c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);const d=g.getImageData(0,0,c.width,c.height),a=d.data,lut=new Uint8ClampedArray(256).map((_,x)=>22+x*.8+(x<80?(80-x)*.4:0));for(let i=0;i<a.length;i+=4){a[i]=lut[a[i]];a[i+1]=lut[a[i+1]];a[i+2]=lut[a[i+2]]}g.putImageData(d,0,0);t.image=c;t.needsUpdate=true}catch(e){console.warn('texture lift failed',e)}liftedMaps.set(t,t);return t}
-if(THREE.GLTFLoader)for(const kind in AK){const k=AK[kind];new THREE.GLTFLoader().load(k.url,gl=>{gl.scene.traverse(o=>{if(o.isMesh)o.material=new THREE.MeshLambertMaterial({map:liftDark(o.material.map),side:o.material.side})});k.obj=gl.scene;k.wait.splice(0).forEach(f=>f())},undefined,err=>console.warn('gun model failed',kind,err))}
+// 9mm pistol models, same full/simple split. The files point the muzzle at -X (grip at +X, ~2.4 units long): turned 90 degrees so the muzzle faces -Z, scaled to ~20 cm
+const PST={full:{url:'models/9mm_pistol.glb',obj:null,wait:[]},simple:{url:'models/9mm_pistol_simple.glb',obj:null,wait:[]}};
+if(THREE.GLTFLoader)for(const T of[AK,PST])for(const kind in T){const k=T[kind];new THREE.GLTFLoader().load(k.url,gl=>{gl.scene.traverse(o=>{if(o.isMesh)o.material=new THREE.MeshLambertMaterial({map:liftDark(o.material.map),side:o.material.side})});k.obj=gl.scene;k.wait.splice(0).forEach(f=>f())},undefined,err=>console.warn('gun model failed',kind,err))}
+function usePistol(g,kind){const k=PST[kind],put=()=>{const m=k.obj.clone(true);m.scale.setScalar(.085);m.rotation.y=-Math.PI/2;m.position.set(0,-.018,-.192);m.traverse(o=>{if(o.isMesh)o.castShadow=kind=='simple'});
+ g.userData.short.children.forEach(c=>c.visible=false);g.userData.short.add(m)};k.obj?put():k.wait.push(put)}
 function useAK(g,kind){const k=AK[kind],put=()=>{const m=k.obj.clone(true);m.scale.setScalar(1.1);m.rotation.y=Math.PI;m.position.set(0,-.242,-.3);m.traverse(o=>{if(o.isMesh)o.castShadow=kind=='simple'});
  g.userData.long.children.forEach(c=>c.visible=false);g.userData.long.add(m);
  // the detailed model has a separate stock: hide it while aiming so it can't clip into the view (the simplified bot model is one mesh, so it keeps a dummy)
@@ -22,8 +26,8 @@ function rifle(kind='simple'){const g=new THREE.Group(),long=new THREE.Group(),s
  [[.05,.065,.26,0,.012,-.17,gm],[.044,.13,.065,0,-.08,-.07,gm2],[.006,.02,.01,-.012,.054,-.06,gm],[.006,.02,.01,.012,.054,-.06,gm],[.008,.022,.01,0,.054,-.28,gm]].forEach(([w,h,d,x,y,z,m])=>{const p=new THREE.Mesh(box(w,h,d),m);p.position.set(x,y,z);p.castShadow=true;short.add(p)});
  [[.07,.09,.5,0,0,-.25,gm],[.05,.15,.07,0,-.1,-.12,gm],[.06,.11,.18,0,-.02,.08,gm2],[.03,.03,.28,0,.01,-.62,gm],[.05,.13,.06,0,-.11,-.32,gm],[.05,.012,.1,0,.052,-.06,gm],[.006,.026,.01,-.014,.064,-.06,gm],[.006,.026,.01,.014,.064,-.06,gm],[.01,.03,.012,0,.06,-.7,gm],[.03,.012,.02,0,.045,-.7,gm]]
  .forEach(([w,h,d,x,y,z,m])=>{const p=new THREE.Mesh(box(w,h,d),m);p.position.set(x,y,z);p.castShadow=true;long.add(p);if(m===gm2)g.userData.stock=p});const mz=new THREE.Object3D();mz.position.z=-.78;g.add(mz);g.userData.muzzle=mz;
- const f=new THREE.Mesh(new THREE.ConeGeometry(.06,.22,6),new THREE.MeshBasicMaterial({color:0xffd36b,fog:false}));f.rotation.x=Math.PI/2;f.position.z=-.88;f.visible=false;g.add(f);g.userData.flash=f;useAK(g,kind);return g}
-function setGun(g,w){const p=w=='pistol';g.userData.long.visible=!p;g.userData.short.visible=p;g.userData.muzzle.position.z=p?-.31:-.78;g.userData.flash.position.z=p?-.41:-.88}
+ const f=new THREE.Mesh(new THREE.ConeGeometry(.06,.22,6),new THREE.MeshBasicMaterial({color:0xffd36b,fog:false}));f.rotation.x=Math.PI/2;f.position.z=-.88;f.visible=false;g.add(f);g.userData.flash=f;useAK(g,kind);usePistol(g,kind);return g}
+function setGun(g,w){const p=w=='pistol';g.userData.long.visible=!p;g.userData.short.visible=p;g.userData.muzzle.position.z=p?-.3:-.78;g.userData.flash.position.z=p?-.4:-.88}
 function makeSoldier(ent){
  const T_=TEAMS[ent.team],mat=c=>new THREE.MeshLambertMaterial({color:c}),uni=mat(T_.uni),band=mat(T_.band),helm=mat(T_.helm),vest=mat(T_.vest),boot=mat(T_.boot);
  const g=new THREE.Group(),rig=new THREE.Group();g.add(rig);S.add(g);
@@ -56,6 +60,8 @@ const BOTS=ALL.filter(e=>!e.isPlayer);
 // ---------- player weapon ----------
 const gun=rifle('full');// gun poses in camera space: hip, aim (the front post sits centred in the rear notch = the neutral sight picture; eye ~8.5cm behind the rear sight, backed off ALONG the sight line (only ADSPOS.z changes) so that alignment never moves; ADSLEAN = head tilt in radians while aimed, negative leans toward the right shoulder; no roll or sideways offset; the sight line rises ~12 degrees above the bore, so the gun is pitched down by that much in view; the gun's pivot is behind the camera on purpose), sprint (lowered, muzzle dropped and angled out). POS = offset, ROT = extra rotation x/y/z in radians (x<0 drops the muzzle, y<0 turns it right)
 const GUNPOS=new THREE.Vector3(.2,-.2,-.3),GUNROT=new THREE.Vector3(-.1,-.1,0);const ADSPOS=new THREE.Vector3(0,.0092,.1778),ADSROT=new THREE.Vector3(-.1985,0,0),ADSLEAN=-.035;const SPRPOS=new THREE.Vector3(.17,-.19,-.3),SPRROT=new THREE.Vector3(-.45,-.1,.15);gun.position.copy(GUNPOS);cam.add(gun);gun.traverse(o=>o.castShadow=false);
+// pistol poses (hip / aim / same sprint): its sights run parallel to the bore (no pitch-down like the rifle) and the rear sight sits ~26 cm in front of the eye
+const PGUNPOS=new THREE.Vector3(.15,-.15,-.2),PGUNROT=new THREE.Vector3(-.05,-.06,0),PADSPOS=new THREE.Vector3(0,-.0492,-.14),PADSROT=new THREE.Vector3(0,0,0);
 const flashL=new THREE.PointLight(0xffb34d,0,6);gun.add(flashL);flashL.position.z=-.85;
 // ---------- effects ----------
 const fx=[];

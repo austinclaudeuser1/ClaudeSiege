@@ -54,9 +54,9 @@ function update(dt,t){
  const wm=V.moving?1:0,wsc=(V.spr?1.6:1)*(V.stance=='prone'?.35:V.stance=='crouch'?.65:1),kk=V.kick||0,rw=(1-ads*.4)*(1+2.5*kk),
   wrx=(Math.abs(Math.sin(V.bob*.5))*.014*wm*wsc+Math.sin(t*1.1+.3)*.0035+Math.sin(t*2.3)*.0015)*rw+kk*(Math.sin(t*21+.4)+Math.sin(t*34)*.5)*.0045,wry=(Math.cos(V.bob*.5)*.012*wm*wsc+Math.sin(t*1.4)*.0035+Math.sin(t*2.9+1)*.0015)*rw+kk*(Math.sin(t*25+2)+Math.sin(t*37+1)*.5)*.0045,wrz=Math.cos(V.bob*.5)*.03*wm*wsc*rw+kk*Math.sin(t*19)*.012;
  gunWob.x=wrx;gunWob.y=wry;gunWob.a=ads;
- gun.userData.stock.visible=ads<.4;sprT+=((V.spr&&V.moving?1:0)-sprT)*Math.min(1,dt*7);const bw=1-ads+ads*.1*wm,wH=(1-ads)*(1-sprT),wS=(1-ads)*sprT,mix=(h,a,s,k)=>h[k]*wH+a[k]*ads+s[k]*wS,gx=mix(GUNPOS,ADSPOS,SPRPOS,'x'),gy=mix(GUNPOS,ADSPOS,SPRPOS,'y'),gz=mix(GUNPOS,ADSPOS,SPRPOS,'z');
+ const pw=V.wpn=='pistol',GP=pw?PGUNPOS:GUNPOS,GR=pw?PGUNROT:GUNROT,AP=pw?PADSPOS:ADSPOS,AR=pw?PADSROT:ADSROT;gun.userData.stock.visible=ads<.4;sprT+=((V.spr&&V.moving?1:0)-sprT)*Math.min(1,dt*7);const bw=1-ads+ads*.1*wm,wH=(1-ads)*(1-sprT),wS=(1-ads)*sprT,mix=(h,a,s,k)=>h[k]*wH+a[k]*ads+s[k]*wS,gx=mix(GP,AP,SPRPOS,'x'),gy=mix(GP,AP,SPRPOS,'y'),gz=mix(GP,AP,SPRPOS,'z');
  gun.position.x+=(gx+Math.cos(V.bob*.5)*.012*bw-gun.position.x)*.3;gun.position.y+=(gy+Math.abs(Math.sin(V.bob*.5))*.012*bw-rl*.15-arch*.25-gun.position.y)*.3;gun.position.z+=(gz-gun.position.z)*.25;const lyd=Math.max(-.08,Math.min(.08,angW(V.yaw-lastYaw))),lpd=Math.max(-.08,Math.min(.08,V.pitch-lastPitch));lastYaw=V.yaw;lastPitch=V.pitch;glY+=(lyd*1.2-glY)*.2;glP+=(lpd*1.2-glP)*.2;
- gun.rotation.x=mix(GUNROT,ADSROT,SPRROT,'x')+wrx+rl*.7-glP-arch*.6+(jx('shR')+jx('shL'))*.3;gun.rotation.y=mix(GUNROT,ADSROT,SPRROT,'y')+wry+glY+(jx('elR')-jx('elL'))*.3;gun.rotation.z=mix(GUNROT,ADSROT,SPRROT,'z')+wrz+rl*.4+jx('twist')*.3;
+ gun.rotation.x=mix(GR,AR,SPRROT,'x')+wrx+rl*.7-glP-arch*.6+(jx('shR')+jx('shL'))*.3;gun.rotation.y=mix(GR,AR,SPRROT,'y')+wry+glY+(jx('elR')-jx('elL'))*.3;gun.rotation.z=mix(GR,AR,SPRROT,'z')+wrz+rl*.4+jx('twist')*.3;
  sunL.position.copy(P.pos).addScaledVector(SUN,80);sunL.target.position.copy(P.pos);
  objStep(dt);
  // plant / disarm: hold the button next to the crate for 5 seconds
