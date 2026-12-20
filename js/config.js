@@ -6,7 +6,7 @@ const CFG={mapX:120,mapZ:168,teamSize:5,rounds:5,roundsToWin:3,swapTime:.5,hitGr
  // limb hits, same for both guns. armSide = shot from the side. shin = below the knee (knee and thigh count as a chest hit)
  limb:{arm:51,armSide:75,shin:51},
  speed:{stand:6.2,crouch:3.1,prone:1.3,sprint:9.6},eye:{stand:1.65,crouch:1.05,prone:.5},slideTime:.85,slideSpeed:11,flipTime:.8,rollEarly:.35,wobble:3,adsWobble:1.7,
- recoil:{pitch:.0065,yaw:.0013,spread:.0006},pistolRecoil:4,pistolWobble:3.2}; // pistol: x climb/kick per shot, x sway (a handgun is much harder to hold steady than a rifle)
+ recoil:{pitch:.0052,yaw:.00104,spread:.0006},pistolRecoil:3.2,pistolWobble:1.92,hipMore:.3}; // pistol: x climb/kick per shot, x sway; hipMore: extra sway and recoil (fraction) when not aimed in (a handgun is much harder to hold steady than a rifle)
 //  // per shot: vertical climb, horizontal kick (random left/right), spread added per shot of the burst. Same for player and bots
 const touch=matchMedia('(pointer:coarse)').matches;if(touch)document.body.classList.add('touch');else document.body.classList.add('kb');
 const $=id=>document.getElementById(id);
