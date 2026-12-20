@@ -82,5 +82,5 @@ function updateHud(){const V=spec&&spec.alive&&!P.alive?spec:P;
  $('status').textContent=st;
  $('ammo').innerHTML=(V.reloading>0?'<b class="warn">RELOADING</b>':`<b${V.ammo?'':' class="warn"'}>${V.ammo}<i>/${gunOf(V).mag}</i></b>`)+`<small>${V.mags} MAG${V.mags==1?'':'S'} LEFT</small>`;
  if(hudWpn!=V.wpn){hudWpn=V.wpn;$('w1').innerHTML=ICON[V.wpn];$('w2').innerHTML=ICON[V.other.wpn]}}
-let last=performance.now();function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!editing)update(dt,now/1000);R.render(S,cam);requestAnimationFrame(loop)}
+let last=performance.now();function loop(now){let dt=Math.min(.05,(now-last)/1000);last=now;if(slowT>0){slowT-=dt;dt*=Math.min(1,.2+Math.pow(Math.max(0,1-slowT/1.6),2)*.8)}if(!editing)update(dt,now/1000);R.render(S,cam);requestAnimationFrame(loop)}
 P.pos.set(0,0,baseZ(P.team));P.yaw=Math.PI;requestAnimationFrame(loop);

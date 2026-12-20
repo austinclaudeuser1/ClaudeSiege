@@ -95,8 +95,11 @@ function damage(v,n,from,h){if(!v.alive||v.invT>0||from.team==v.team)return fals
  else{$('vig').style.opacity=.9;setTimeout(()=>$('vig').style.opacity=Math.max(0,(60-P.hp)/80),160)}
  if(v.hp<=0){v.alive=false;v.deaths++;from.kills++;score[from.team]++;v.respawnT=1e9;squadDeath(v,from);die(v,h); // one life: no respawn until the next round
   if(v.isPlayer){fire=false;aiming=false;const d=v.dead;d.view={p:cam.position.clone(),q:cam.quaternion.clone()};v.specDelay=1.8} // death cam first, then spectate
-  if(!over&&!ALL.some(x=>x.team==v.team&&x.alive)){if(v.team==ROUND.atk)endRound(defOf(),'Attackers wiped out');else endRound(ROUND.atk,'Defenders wiped out')}}}
-let over=false;
+  if(!over&&ALL.filter(x=>x.team==v.team&&x.alive).length==1)lastCall(v.team,ALL.find(x=>x.team==v.team&&x.alive));
+  if(!over&&!ALL.some(x=>x.team==v.team&&x.alive)){slowT=1.6;if(v.team==ROUND.atk)endRound(defOf(),'Attackers wiped out');else endRound(ROUND.atk,'Defenders wiped out')}}}
+let over=false,slowT=0; // slowT: seconds of slow-motion left (the final kill of a round, seen through whoever's eyes you have)
+// one soldier left on a side: call it out
+function lastCall(team,r){toast(team!=P.team?'LAST ENEMY ALIVE':r.isPlayer?'YOU ARE THE LAST ONE ALIVE':'ONE TEAMMATE LEFT')}
 const byKills=(a,b)=>b.kills-a.kills||a.deaths-b.deaths;
 const score={us:0,de:0},scoreLine=()=>`US ${score.us} — ${score.de} GERMAN`;
 const rw={us:0,de:0};let round=1;
@@ -104,7 +107,7 @@ const rw={us:0,de:0};let round=1;
 function endRound(w,why=''){if(over)return;over=true;ROUND.live=false;rw[w]++;const done=rw[w]>=CFG.roundsToWin,b=$('banner');
  b.innerHTML=`<h2>ROUND ${round}: ${TEAMS[w].name.toUpperCase()} WIN${w==P.team?'':'S'}</h2><p>${why}</p><p>US ${rw.us} — ${rw.de} GERMAN</p>`;b.hidden=false;
  setTimeout(()=>{b.hidden=true;if(done)endMatch(w);else{round++;startRound()}},4500)}
-function startRound(){over=false;fire=false;aiming=false;ROUND.n=round;clearBlood();resetSquads();setupRound();showTac();ALL.forEach(e=>e.alive=false);ALL.forEach(spawn);go();
+function startRound(){over=false;slowT=0;fire=false;aiming=false;ROUND.n=round;clearBlood();resetSquads();setupRound();showTac();ALL.forEach(e=>e.alive=false);ALL.forEach(spawn);go();
  const t=ROUND.atk==P.team?'ATTACK: destroy the enemy supply crate':'DEFEND: protect your supply crate';toast(`ROUND ${round}: ${t}`)}
 function endMatch(w){over=true;ROUND.live=false;P.alive=false;document.exitPointerLock?.();fire=false;
  const rows=Object.keys(TEAMS).map(t=>`<b>${TEAMS[t].name} ${score[t]}</b>: `+ALL.filter(e=>e.team==t).sort(byKills).map(e=>`${e.name} ${e.kills}/${e.deaths}`).join(', ')).join('<br>');
